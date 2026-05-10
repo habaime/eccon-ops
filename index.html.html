@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ECCON Ops System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#185FA5;--blue-d:#0C447C;--blue-l:#E6F1FB;--green:#3B6D11;--green-l:#EAF3DE;--amber:#854F0B;--amber-l:#FAEEDA;--red:#A32D2D;--red-l:#FCEBEB;--gray:#5F5E5A;--gray-l:#F5F5F3;--dark:#1A3A5C;--text:#1a1a1a;--text-2:#555;--text-3:#888;--border:#e0ddd8;--sidebar:220px;--radius:8px;--radius-lg:12px}
+body{font-family:'Segoe UI',Arial,sans-serif;font-size:14px;color:var(--text);background:#f8f7f4}
+#app{display:flex;min-height:100vh}
+.sidebar{width:var(--sidebar);flex-shrink:0;background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;z-index:100}
+.sidebar-logo{display:flex;align-items:center;gap:10px;padding:20px 16px 16px;border-bottom:1px solid var(--border)}
+.logo-icon{width:36px;height:36px;border-radius:8px;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex-shrink:0}
+.logo-name{display:block;font-weight:700;font-size:15px;color:var(--dark)}
+.logo-sub{display:block;font-size:11px;color:var(--text-3)}
+.sidebar-nav{flex:1;padding:12px 8px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-link{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--radius);cursor:pointer;color:var(--text-2);text-decoration:none;font-size:13px;transition:all .15s}
+.nav-link svg{width:18px;height:18px;flex-shrink:0}
+.nav-link:hover{background:var(--gray-l);color:var(--text)}
+.nav-link.active{background:var(--blue-l);color:var(--blue);font-weight:600}
+.nav-divider{height:1px;background:var(--border);margin:8px 0}
+.sidebar-footer{padding:12px 16px;border-top:1px solid var(--border)}
+.user-badge{display:flex;align-items:center;gap:10px}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--dark);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.user-name{display:block;font-size:13px;font-weight:500}
+.user-role{display:block;font-size:11px;color:var(--text-3)}
+.main-content{margin-left:var(--sidebar);flex:1;padding:28px;min-height:100vh}
+.page{display:none}.page.active{display:block}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.page-title{font-size:20px;font-weight:600;color:var(--dark)}
+.page-sub{font-size:13px;color:var(--text-3);margin-top:2px}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:24px}
+.metric-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px}
+.metric-label{font-size:12px;color:var(--text-3);margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.metric-value{font-size:24px;font-weight:700;color:var(--dark);line-height:1}
+.metric-sub{font-size:11px;color:var(--text-3);margin-top:6px}
+.metric-card.alert{border-left:3px solid var(--red)}.metric-card.alert .metric-value{color:var(--red)}
+.metric-card.warn{border-left:3px solid #BA7517}.metric-card.warn .metric-value{color:#BA7517}
+.metric-card.ok{border-left:3px solid var(--green)}.metric-card.ok .metric-value{color:var(--green)}
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:18px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.card-title{font-size:14px;font-weight:600;color:var(--dark)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{padding:10px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;border-bottom:2px solid var(--border);white-space:nowrap}
+tbody td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:var(--gray-l)}
+.flag-row{border-left:3px solid var(--red)}.warn-row{border-left:3px solid #BA7517}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-green{background:var(--green-l);color:var(--green)}
+.badge-amber{background:var(--amber-l);color:var(--amber)}
+.badge-red{background:var(--red-l);color:var(--red)}
+.badge-blue{background:var(--blue-l);color:var(--blue)}
+.badge-gray{background:var(--gray-l);color:var(--gray)}
+.progress-wrap{background:var(--gray-l);border-radius:4px;height:7px;min-width:80px}
+.progress-bar{height:7px;border-radius:4px}
+.bar-green{background:var(--green)}.bar-amber{background:#BA7517}.bar-red{background:var(--red)}
+.btn{padding:9px 18px;border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text)}
+.btn:hover{background:var(--gray-l)}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn-primary:hover{background:var(--blue-d)}
+.btn-sm{padding:5px 12px;font-size:12px}
+.btn-danger{background:var(--red-l);color:var(--red);border-color:#F7C1C1}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.span2{grid-column:1/-1}
+.form-group label{font-size:12px;font-weight:500;color:var(--text-2)}
+.form-group input,.form-group select,.form-group textarea{padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:inherit;color:var(--text);background:#fff}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--blue)}
+.form-group textarea{resize:vertical;min-height:80px}
+.chart-container{position:relative;width:100%;height:240px}
+.alert-banner{background:var(--red-l);border:1px solid #F7C1C1;border-radius:var(--radius);padding:12px 16px;margin-bottom:18px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--red)}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--dark);color:#fff;padding:12px 20px;border-radius:var(--radius);font-size:13px;z-index:9999;opacity:0;transform:translateY(12px);transition:all .25s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+.tab-bar{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;font-size:13px;cursor:pointer;color:var(--text-2);border-bottom:2px solid transparent;margin-bottom:-2px}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+#login-page{position:fixed;inset:0;background:#F5F5F3;display:flex;align-items:center;justify-content:center;z-index:9999}
+.lcard{background:#fff;border:0.5px solid #e0ddd8;border-radius:16px;padding:2.5rem;width:100%;max-width:420px}
+.llogo{text-align:center;margin-bottom:1.5rem}
+.licon{width:56px;height:56px;border-radius:14px;background:#1A3A5C;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:24px;margin:0 auto 12px}
+.ltitle{font-size:20px;font-weight:600;color:#1A3A5C}
+.lsub{font-size:13px;color:#888;margin-top:4px}
+.lfield{margin-bottom:14px}
+.lfield label{display:block;font-size:12px;font-weight:500;color:#555;margin-bottom:5px}
+.lfield input{width:100%;padding:10px 12px;border:1px solid #e0ddd8;border-radius:8px;font-size:14px;font-family:inherit}
+.lfield input:focus{outline:none;border-color:#185FA5}
+.lbtn{width:100%;padding:11px;background:#185FA5;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;margin-top:6px}
+.lbtn:hover{background:#0C447C}
+.lerr{background:#FCEBEB;color:#A32D2D;border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:12px;display:none}
+.lhint{margin-top:1.2rem;background:#F5F5F3;border-radius:8px;padding:12px;font-size:12px;color:#555}
+.lhint strong{color:#1A3A5C;display:block;margin-bottom:6px}
+.hrow{display:flex;justify-content:space-between;padding:4px 0;border-bottom:0.5px solid #e0ddd8}
+.hrow:last-child{border-bottom:none}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+<div class="lcard">
+  <div class="llogo">
+    <div class="licon">E</div>
+    <div class="ltitle">ECCON Ops System</div>
+    <div class="lsub">Sign in to your account</div>
+  </div>
+  <div class="lerr" id="lerr">Incorrect email or password.</div>
+  <div class="lfield"><label>Email</label><input id="lemail" type="email" placeholder="yourname@eccon.rw" autocomplete="email"></div>
+  <div class="lfield"><label>Password</label><input id="lpwd" type="password" placeholder="Password"></div>
+  <button class="lbtn" onclick="attemptLogin()">Sign in →</button>
+  <div class="lhint">
+    <strong>Staff accounts:</strong>
+    <div class="hrow"><span>aime@eccon.rw</span><span>eccon2026</span><span style="color:#185FA5;font-weight:600">MD</span></div>
+    <div class="hrow"><span>issa@eccon.rw</span><span>eccon2026</span><span style="color:#185FA5;font-weight:600">TD</span></div>
+    <div class="hrow"><span>jean@eccon.rw</span><span>pm2026</span><span style="color:#3B6D11;font-weight:600">PM</span></div>
+    <div class="hrow"><span>daniel@eccon.rw</span><span>site2026</span><span style="color:#854F0B;font-weight:600">Engineer</span></div>
+    <div class="hrow"><span>baptiste@eccon.rw</span><span>site2026</span><span style="color:#854F0B;font-weight:600">Engineer</span></div>
+    <div class="hrow"><span>marius@eccon.rw</span><span>fin2026</span><span style="color:#555;font-weight:600">Finance</span></div>
+    <div class="hrow"><span>noella@eccon.rw</span><span>fin2026</span><span style="color:#555;font-weight:600">Finance</span></div>
+  </div>
+</div>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">E</div>
+      <div class="logo-text"><span class="logo-name">ECCON</span><span class="logo-sub">Ops System</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-link active" onclick="navigate('dashboard')" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        <span>Dashboard</span>
+      </a>
+      <a class="nav-link" onclick="navigate('projects')" data-page="projects">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        <span>Projects</span>
+      </a>
+      <a class="nav-link" onclick="navigate('boq')" data-page="boq">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg>
+        <span>BoQ Tracker</span>
+      </a>
+      <a class="nav-link" onclick="navigate('reports')" data-page="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Site Reports</span>
+      </a>
+      <a class="nav-link" onclick="navigate('forms')" data-page="forms">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        <span>Staff Forms</span>
+      </a>
+      <a class="nav-link" onclick="navigate('materials')" data-page="materials">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/></svg>
+        <span>Materials</span>
+      </a>
+      <div class="nav-divider"></div>
+      <a class="nav-link" id="nav-users" onclick="navigate('users')" data-page="users" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Users</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="uavatar">HA</div>
+        <div class="user-info">
+          <span class="user-name" id="uname">HABIMANA Aime</span>
+          <span class="user-role" id="urole">MD / Director</span>
+        </div>
+      </div>
+      <button onclick="doLogout()" style="margin-top:8px;width:100%;padding:6px;font-size:12px;border:0.5px solid #e0ddd8;border-radius:6px;background:transparent;cursor:pointer;color:#555">Sign out</button>
+    </div>
+  </aside>
+  <main class="main-content">
+    <div id="page-dashboard" class="page active"></div>
+    <div id="page-projects" class="page"></div>
+    <div id="page-boq" class="page"></div>
+    <div id="page-reports" class="page"></div>
+    <div id="page-forms" class="page"></div>
+    <div id="page-materials" class="page"></div>
+    <div id="page-users" class="page"></div>
+  </main>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const PROJECTS = [
+  {id:'EC-001',name:'RECOR KIGALI MUSANZE GRS WALL PK29+500',sector:'Civil/Roads',client:'HORIZON CONSTRUCTION LTD',status:'Active',budget:1010000000,pm:'ISSA AHISHAKIYE',engineer:'Daniel',start:'2026-02-01',end:'2026-06-30'},
+  {id:'EC-002',name:'KIBUMBA WETLAND PROJECT',sector:'Landscaping',client:'Go Green',status:'Active',budget:2610000000,pm:'Jean De Dieu',engineer:'Baptiste',start:'2026-03-01',end:'2026-08-30'},
+];
+
+const BOQ_DATA = [{"id": "200.1", "project": "EC-001", "desc": "Excavation of soft ground", "unit": "m3", "qty": 20382.12, "rate": 5395, "qtyClaimed": 0}, {"id": "200.2", "project": "EC-001", "desc": "Backfill with borrow pit material", "unit": "m3", "qty": 26393.4, "rate": 19500, "qtyClaimed": 0}, {"id": "200.3a", "project": "EC-001", "desc": "Aggregate", "unit": "m3", "qty": 348, "rate": 37153, "qtyClaimed": 0}, {"id": "200.3b", "project": "EC-001", "desc": "Geotextile membrane KAYTECH U14", "unit": "m2", "qty": 4411, "rate": 500, "qtyClaimed": 0}, {"id": "200.3c", "project": "EC-001", "desc": "160mm UPVC perforated drain pipe", "unit": "Lm", "qty": 260, "rate": 17500, "qtyClaimed": 0}, {"id": "200.3d", "project": "EC-001", "desc": "Fortrac 110T", "unit": "m2", "qty": 8857.2, "rate": 200, "qtyClaimed": 0}, {"id": "200.3d1", "project": "EC-001", "desc": "Fortrac 80T", "unit": "m2", "qty": 60062.2, "rate": 200, "qtyClaimed": 0}, {"id": "200.3e", "project": "EC-001", "desc": "Hate drain WAS 7", "unit": "m2", "qty": 7656, "rate": 200, "qtyClaimed": 0}, {"id": "200.3f", "project": "EC-001", "desc": "Geotextile Hate 23.142/GR", "unit": "m2", "qty": 15005.76, "rate": 200, "qtyClaimed": 0}, {"id": "300.1", "project": "EC-001", "desc": "Scarification", "unit": "m2", "qty": 3059, "rate": 600, "qtyClaimed": 0}, {"id": "300.2", "project": "EC-001", "desc": "Sub base course", "unit": "m3", "qty": 699.2, "rate": 16500, "qtyClaimed": 0}, {"id": "450.2", "project": "EC-001", "desc": "Perforated PVC Q90", "unit": "Lm", "qty": 189.2, "rate": 15000, "qtyClaimed": 0}, {"id": "450.3", "project": "EC-001", "desc": "Rockfill", "unit": "m3", "qty": 3012.9, "rate": 25977, "qtyClaimed": 0}, {"id": "450.4", "project": "EC-001", "desc": "Geotextile", "unit": "m2", "qty": 2300, "rate": 2244, "qtyClaimed": 0}, {"id": "450.5", "project": "EC-001", "desc": "Aggregate", "unit": "m3", "qty": 2296.8, "rate": 37153, "qtyClaimed": 0}, {"id": "600.1", "project": "EC-001", "desc": "Sodding and grass planting", "unit": "m2", "qty": 1985, "rate": 3000, "qtyClaimed": 0}, {"id": "HW-2i.", "project": "EC-002", "desc": "Non-slip paver on screed, around and inside the glass house, herringbone design rectangular tiles Sa", "unit": "m\u00b2", "qty": 1274.0, "rate": 28757.05, "qtyClaimed": 0}, {"id": "HW-3i.", "project": "EC-002", "desc": "Recycled plastic / timber deck with  300 TO 400MM ABOVE SOIL LEVEL\n(To engineers manufacturer's spec", "unit": "m\u00b2", "qty": 395.0, "rate": 221293.54, "qtyClaimed": 0}, {"id": "HW-3", "project": "EC-002", "desc": "Excavation for foundation", "unit": "Cm", "qty": 75.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-4", "project": "EC-002", "desc": "Anti termite treatement including waterproofing", "unit": "m\u00b2", "qty": 395.0, "rate": 6700.0, "qtyClaimed": 0}, {"id": "HW-5", "project": "EC-002", "desc": "Supply and installtion geotextile fabric to protect wood against soil moisture", "unit": "m\u00b2", "qty": 190.0, "rate": 5250.0, "qtyClaimed": 0}, {"id": "HW-6", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 1.0, "rate": 188767.93, "qtyClaimed": 0}, {"id": "HW-7", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 27.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-8", "project": "EC-002", "desc": "Backfilling with sand from river", "unit": "Cm", "qty": 56.0, "rate": 34236.0, "qtyClaimed": 0}, {"id": "HW-9", "project": "EC-002", "desc": "Log posts, diameter varies between 200, and 325 mm, and length 3000 mm", "unit": "Pcs", "qty": 120.0, "rate": 155000.0, "qtyClaimed": 0}, {"id": "HW-10", "project": "EC-002", "desc": "170 x 70 mm main beam pine wood", "unit": "Lm", "qty": 1100.0, "rate": 9200.0, "qtyClaimed": 0}, {"id": "HW-11", "project": "EC-002", "desc": "170 x 70 mm secondary beam pine plank", "unit": "Lm", "qty": 290.0, "rate": 9200.0, "qtyClaimed": 0}, {"id": "HW-12", "project": "EC-002", "desc": "120 x 40 mm eucalyptus  apron", "unit": "Lm", "qty": 4900.0, "rate": 8100.0, "qtyClaimed": 0}, {"id": "HW-a.", "project": "EC-002", "desc": "In-situ cast,exposed aggregate paving , with wire mesh BRC, 50mm thick, SAND LAYER 50MM\nColour:Sands", "unit": "m\u00b2", "qty": 175.0, "rate": 27602.0, "qtyClaimed": 0}, {"id": "HW-b.", "project": "EC-002", "desc": "125mm x 125 x 60mm header course on the outside edge and strips every 5 meters on a 100mm mortar bas", "unit": "Lm", "qty": 110.0, "rate": 15155.53, "qtyClaimed": 0}, {"id": "HW-15", "project": "EC-002", "desc": "Provision for expansion joints Expansion joint to consist of 125 x 125mm x 60mm cobble strips butt j", "unit": "Lm", "qty": 254.0, "rate": 15155.53, "qtyClaimed": 0}, {"id": "HW-4ii.b", "project": "EC-002", "desc": "Provision for expansion joints\nExpansion joint to consist of 125MM x 125mm X 60MM PAVERS ON A 100MM ", "unit": "Lm", "qty": 631.0, "rate": 15155.53, "qtyClaimed": 0}, {"id": "HW-a.-1", "project": "EC-002", "desc": "800mm wide Wood chips path with compacted base (To Engineer's specifications)\nWood Chips layer to be", "unit": "m\u00b2", "qty": 274.0, "rate": 7540.0, "qtyClaimed": 0}, {"id": "HW-b.-1", "project": "EC-002", "desc": "Provision for 100mm header course on both sides, PAVERS 125 X 125 X  60MM ON 100MM MORTAR FOUNDATION", "unit": "Lm", "qty": 554.0, "rate": 8015.46, "qtyClaimed": 0}, {"id": "HW-a.-2", "project": "EC-002", "desc": "In-situ cast brushed concrete path 50mm thick , with reinforcing mesh  on 150mm mirrim compacted bas", "unit": "m\u00b2", "qty": 3610.0, "rate": 23538.74, "qtyClaimed": 0}, {"id": "HW-b.-2", "project": "EC-002", "desc": "Provision for 150mm x 150mm x 60mm paver on 100mmm mortar header course on both sides.", "unit": "Lm", "qty": 4748.0, "rate": 9000.0, "qtyClaimed": 0}, {"id": "HW-21", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 226.6, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-22", "project": "EC-002", "desc": "waterproofing sheet", "unit": "m2", "qty": 1133.0, "rate": 2500.0, "qtyClaimed": 0}, {"id": "HW-23", "project": "EC-002", "desc": "backfilling", "unit": "m3", "qty": 30.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-24", "project": "EC-002", "desc": "Blinding concrete", "unit": "m3", "qty": 56.65, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-25", "project": "EC-002", "desc": "RC walls", "unit": "m3", "qty": 23.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-26", "project": "EC-002", "desc": "RC Slabs", "unit": "m3", "qty": 211.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-27", "project": "EC-002", "desc": "RC Coping bullnose 500mm x 500mm x 70mm light grey", "unit": "lm", "qty": 116.0, "rate": 24000.0, "qtyClaimed": 0}, {"id": "HW-28", "project": "EC-002", "desc": "Cladding wall mould strips , sandstone colour", "unit": "m2", "qty": 58.0, "rate": 22962.54, "qtyClaimed": 0}, {"id": "HW-29", "project": "EC-002", "desc": "Allowance for Plumbing works", "unit": "ls", "qty": 1.0, "rate": 8500000.0, "qtyClaimed": 0}, {"id": "HW-14.i", "project": "EC-002", "desc": "Scented Garden: 185\u202fm\u00b2, 165\u202fLM", "unit": "LM", "qty": 1240.0, "rate": 256770.6, "qtyClaimed": 0}, {"id": "HW-31", "project": "EC-002", "desc": "Moulded cladding strips, light sandstone colour", "unit": "sm", "qty": 2213.0, "rate": 20000.0, "qtyClaimed": 0}, {"id": "HW-i.", "project": "EC-002", "desc": "Low raised wall along the back road to  form a planter  behind the conservatories, one along the ret", "unit": "Lm", "qty": 220.0, "rate": 229734.0, "qtyClaimed": 0}, {"id": "HW-ii", "project": "EC-002", "desc": "Moulded cladding strips, light sandstone colour", "unit": "m\u00b2", "qty": 120.0, "rate": 20000.0, "qtyClaimed": 0}, {"id": "HW-34", "project": "EC-002", "desc": "Excavation for raft foundation", "unit": "Cm", "qty": 67.5, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-35", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 78.93, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-36", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 86.25, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-37", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 3.33, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-38", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 12.19, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-39", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 c1", "unit": "Cm", "qty": 1.8, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-40", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 c2", "unit": "Cm", "qty": 0.9, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-41", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 tc2", "unit": "Cm", "qty": 0.81, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-42", "project": "EC-002", "desc": "Concrete for  Ground beam C25", "unit": "Cm", "qty": 4.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-43", "project": "EC-002", "desc": "Concrete for Ground Slab C25", "unit": "Cm", "qty": 31.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-44", "project": "EC-002", "desc": "Hardcorefill under ground", "unit": "Cm", "qty": 61.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "HW-45", "project": "EC-002", "desc": "200mm thick chusher run  aggregate 0/20 to be compacted to 98% BS heavy", "unit": "Cm", "qty": 41.0, "rate": 51621.18, "qtyClaimed": 0}, {"id": "HW-46", "project": "EC-002", "desc": "Geotextile", "unit": "Sm", "qty": 224.0, "rate": 5250.0, "qtyClaimed": 0}, {"id": "HW-47", "project": "EC-002", "desc": "Construction of walls by concrete blocks", "unit": "Sm", "qty": 50.0, "rate": 25040.1, "qtyClaimed": 0}, {"id": "HW-48", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 46.08, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-49", "project": "EC-002", "desc": "Excavation for raft foundation", "unit": "Cm", "qty": 107.97, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-50", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 154.05, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-51", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 103.8, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-52", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 11.95, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-53", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 59.75, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-54", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 c1", "unit": "Cm", "qty": 8.2, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-55", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 c2", "unit": "Cm", "qty": 9.72, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-56", "project": "EC-002", "desc": "Concrete for Plinth Columns C25 tc1", "unit": "Cm", "qty": 1.8, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-57", "project": "EC-002", "desc": "Concrete for  Ground beam C25", "unit": "Cm", "qty": 8.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-58", "project": "EC-002", "desc": "Concrete for Ground Slab C25", "unit": "Cm", "qty": 105.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-59", "project": "EC-002", "desc": "300mm hardcorefill under ground-floor", "unit": "Cm", "qty": 277.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "HW-60", "project": "EC-002", "desc": "200mm thick chusher run  aggregate 0/20 to be compacted to 98% BS heavy", "unit": "Cm", "qty": 184.0, "rate": 51621.18, "qtyClaimed": 0}, {"id": "HW-61", "project": "EC-002", "desc": "Geotextile", "unit": "Sm", "qty": 2400.0, "rate": 5250.0, "qtyClaimed": 0}, {"id": "HW-62", "project": "EC-002", "desc": "Construction of walls by concrete blocks", "unit": "Sm", "qty": 120.0, "rate": 25040.1, "qtyClaimed": 0}, {"id": "HW-63", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 65.66, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-64", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 65.66, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-65", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 57.03, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-66", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 3.89, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-67", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 15.55, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-68", "project": "EC-002", "desc": "Concrete for Plinth Columns C25", "unit": "Cm", "qty": 5.49, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-69", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 1.73, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-70", "project": "EC-002", "desc": "Concrete for Plinth Columns C25", "unit": "Cm", "qty": 1.37, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-71", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 9.48, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-72", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 0.68, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-73", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 2.7, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-74", "project": "EC-002", "desc": "Concrete for Plinth Columns C25", "unit": "Cm", "qty": 1.37, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-4i.", "project": "EC-002", "desc": "Precast concrete benches rose gazebo.\nAs per detail", "unit": "Lm", "qty": 10.0, "rate": 270000.0, "qtyClaimed": 0}, {"id": "HW-76", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 2.32, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-77", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 187.5, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-78", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 187.5, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-79", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 155.32, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-80", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 2.25, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-81", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 13.5, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-82", "project": "EC-002", "desc": "Concrete for Plinth Column C25", "unit": "Cm", "qty": 16.43, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-83", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 75.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-84", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 75.0, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-85", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 62.13, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-86", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 0.9, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-87", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 5.4, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-88", "project": "EC-002", "desc": "Concrete for Plinth Column C25", "unit": "Cm", "qty": 6.57, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-89", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 0.64, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-90", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 44.8, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-91", "project": "EC-002", "desc": "Cut away the excavated materials", "unit": "Cm", "qty": 44.8, "rate": 3492.23, "qtyClaimed": 0}, {"id": "HW-92", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 3.2, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-93", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 38.53, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-13iii", "project": "EC-002", "desc": "10 A MCB circuit breaker", "unit": "no.", "qty": 227.0, "rate": 12000.0, "qtyClaimed": 0}, {"id": "HW-95", "project": "EC-002", "desc": "Excavation for foundation footings", "unit": "Cm", "qty": 153.4, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-96", "project": "EC-002", "desc": "Backfill with engineering fill and compaction", "unit": "Cm", "qty": 130.74, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-97", "project": "EC-002", "desc": "Blinding", "unit": "Cm", "qty": 2.95, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-98", "project": "EC-002", "desc": "Concrete for footings C25", "unit": "Cm", "qty": 22.66, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-99", "project": "EC-002", "desc": "IP66 24-way Main low voltage board complete with all necessary accesoires", "unit": "pcs", "qty": 1.0, "rate": 2000000.0, "qtyClaimed": 0}, {"id": "HW-100", "project": "EC-002", "desc": "Main low voltage board's Earthing systems", "unit": "sum", "qty": 1.0, "rate": 1000000.0, "qtyClaimed": 0}, {"id": "HW-1", "project": "EC-002", "desc": "Concrete base for the poles (0.4x0.4x0.6)", "unit": "m3", "qty": 20.16, "rate": 381542.0, "qtyClaimed": 0}, {"id": "HW-2", "project": "EC-002", "desc": "Equiped LV distribution board (Feeder pillar) Rated 40A TP MCB complete with protective devices", "unit": "pcs", "qty": 3.0, "rate": 5000000.0, "qtyClaimed": 0}, {"id": "HW-103", "project": "EC-002", "desc": "Equiped LV distribution board for the Transformer Rated 100A TP MCCB complete with protective device", "unit": "pcs", "qty": 1.0, "rate": 15000000.0, "qtyClaimed": 0}, {"id": "HW-5-1", "project": "EC-002", "desc": "4core x 25mm2, PVC Insulated armoured copper Cable from Transformer to LV Board", "unit": "lm", "qty": 50.0, "rate": 45500.0, "qtyClaimed": 0}, {"id": "HW-7-1", "project": "EC-002", "desc": "Feeder pillars Supplied by 4core x 10 mm2, PVC Insulated armoured copper Cable", "unit": "lm", "qty": 500.0, "rate": 21800.0, "qtyClaimed": 0}, {"id": "HW-8-1", "project": "EC-002", "desc": "1x16mmsq earth copper  cable", "unit": "lm", "qty": 100.0, "rate": 6805.0, "qtyClaimed": 0}, {"id": "HW-107", "project": "EC-002", "desc": "Post top lights", "unit": "lm", "qty": 800.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-108", "project": "EC-002", "desc": "Double post top Lights", "unit": "lm", "qty": 200.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-109", "project": "EC-002", "desc": "Bollard lights", "unit": "lm", "qty": 6000.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-110", "project": "EC-002", "desc": "Planters uplighters lights", "unit": "lm", "qty": 300.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-111", "project": "EC-002", "desc": "3 core x 6 mm2 cable from  Main LV distribution board to ablution", "unit": "lm", "qty": 300.0, "rate": 16500.0, "qtyClaimed": 0}, {"id": "HW-112", "project": "EC-002", "desc": "3 core x 4 mm2 Main LV distribution board to glass house cable", "unit": "lm", "qty": 80.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-113", "project": "EC-002", "desc": "3 core x 4 mm2 Main LV distribution board to all 4 no. gazebos cable", "unit": "lm", "qty": 450.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-114", "project": "EC-002", "desc": "3 core x 4 mm2 Main LV distribution board to gate house cable", "unit": "lm", "qty": 250.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-115", "project": "EC-002", "desc": "2 core x 2.5  mm2 uplighters cable", "unit": "lm", "qty": 300.0, "rate": 10500.0, "qtyClaimed": 0}, {"id": "HW-116", "project": "EC-002", "desc": "5 core x16 mm2 cable for irrigation pump", "unit": "lm", "qty": 350.0, "rate": 35000.0, "qtyClaimed": 0}, {"id": "HW-117", "project": "EC-002", "desc": "Excavation trench to receive sleeves (500 mm wide x not exceed 600 mm depth )", "unit": "Cm", "qty": 2754.0, "rate": 2867.0, "qtyClaimed": 0}, {"id": "HW-118", "project": "EC-002", "desc": "500 mm wide x 100 mm thick sand bed (on the top and below sleeve) This item includes importing sand,", "unit": "Cm", "qty": 459.0, "rate": 34236.0, "qtyClaimed": 0}, {"id": "HW-119", "project": "EC-002", "desc": "Backfilling", "unit": "Cm", "qty": 2295.0, "rate": 2194.0, "qtyClaimed": 0}, {"id": "HW-120", "project": "EC-002", "desc": "Warning tape above 250 mm from sleeves", "unit": "Lm", "qty": 9180.0, "rate": 300.0, "qtyClaimed": 0}, {"id": "HW-121", "project": "EC-002", "desc": "PVC pipe - 63mm2 PN 10 Sleeves for cables", "unit": "lm", "qty": 9180.0, "rate": 6500.0, "qtyClaimed": 0}, {"id": "HW-122", "project": "EC-002", "desc": "PVC Tee  63 PN 10", "unit": "no", "qty": 300.0, "rate": 3000.0, "qtyClaimed": 0}, {"id": "HW-123", "project": "EC-002", "desc": "Plastic three ways connectors", "unit": "no.", "qty": 291.0, "rate": 1500.0, "qtyClaimed": 0}, {"id": "HW-124", "project": "EC-002", "desc": "Insulating Tapes", "unit": "pcs", "qty": 500.0, "rate": 1500.0, "qtyClaimed": 0}, {"id": "HW-125", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-Red", "unit": "roll", "qty": 20.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-126", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-black", "unit": "roll", "qty": 20.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-127", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-y/g", "unit": "roll", "qty": 20.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-128", "project": "EC-002", "desc": "PVC conduit pipe of  25mm complete with junction boxes, bends and couplers", "unit": "lm", "qty": 700.0, "rate": 2950.0, "qtyClaimed": 0}, {"id": "HW-129", "project": "EC-002", "desc": "50 kva distribution transformer,15/0.4KV Outdoor IEC 60076 Three-phase, Cooling method-ONAN, Rated F", "unit": "pcs", "qty": 1.0, "rate": 13500000.0, "qtyClaimed": 0}, {"id": "HW-130", "project": "EC-002", "desc": "15 KV underground cable single core 50 sq.mm, Nominal voltage, 8.7/15Kv, conductor material copper, ", "unit": "Mtrs", "qty": 30.0, "rate": 90980.0, "qtyClaimed": 0}, {"id": "HW-131", "project": "EC-002", "desc": "Overhead Conductor 70/12 ACSR", "unit": "Mtrs", "qty": 1000.0, "rate": 10650.0, "qtyClaimed": 0}, {"id": "HW-132", "project": "EC-002", "desc": "Concrete pole 12m 850dan", "unit": "Pcs", "qty": 8.0, "rate": 850000.0, "qtyClaimed": 0}, {"id": "HW-133", "project": "EC-002", "desc": "Steel poles 12m", "unit": "Pcs", "qty": 4.0, "rate": 1920000.0, "qtyClaimed": 0}, {"id": "HW-134", "project": "EC-002", "desc": "L shaped galvanized steel cross arm 0.6m length", "unit": "Pcs", "qty": 10.0, "rate": 108000.0, "qtyClaimed": 0}, {"id": "HW-135", "project": "EC-002", "desc": "Cross arm 2.5m (Galvanised steel)", "unit": "Pcs", "qty": 15.0, "rate": 300000.0, "qtyClaimed": 0}, {"id": "HW-136", "project": "EC-002", "desc": "Shieldwire 35mm2 Ac", "unit": "Mtrs", "qty": 333.33, "rate": 8200.0, "qtyClaimed": 0}, {"id": "HW-137", "project": "EC-002", "desc": "Complete support with clamp Ac for shieldwire", "unit": "Pcs", "qty": 20.0, "rate": 205000.0, "qtyClaimed": 0}, {"id": "HW-138", "project": "EC-002", "desc": "Cross arm 450x50x50 mm", "unit": "Pcs", "qty": 20.0, "rate": 138500.0, "qtyClaimed": 0}, {"id": "HW-139", "project": "EC-002", "desc": "Parallel groove clamp for ACSR Conductor 35/6-70/12mm\u00b2", "unit": "pcs", "qty": 50.0, "rate": 10200.0, "qtyClaimed": 0}, {"id": "HW-140", "project": "EC-002", "desc": "15kV drop out fuse isolator", "unit": "set", "qty": 6.0, "rate": 825000.0, "qtyClaimed": 0}, {"id": "HW-141", "project": "EC-002", "desc": "15KV Polymer suspension insulator complete with accessories", "unit": "Pcs", "qty": 12.0, "rate": 172000.0, "qtyClaimed": 0}, {"id": "HW-142", "project": "EC-002", "desc": "15KV Polymer tension insulator complete with accessories", "unit": "Pcs", "qty": 50.0, "rate": 172000.0, "qtyClaimed": 0}, {"id": "HW-143", "project": "EC-002", "desc": "Solid copper Earth Rods 14mmx1200m (pure copper)", "unit": "Pcs", "qty": 30.0, "rate": 40000.0, "qtyClaimed": 0}, {"id": "HW-144", "project": "EC-002", "desc": "Copper earth wires 25 sq .mm", "unit": "Mtrs", "qty": 100.0, "rate": 9880.0, "qtyClaimed": 0}, {"id": "HW-145", "project": "EC-002", "desc": "Surge arrestors 15KV", "unit": "Pcs", "qty": 9.0, "rate": 262000.0, "qtyClaimed": 0}, {"id": "HW-146", "project": "EC-002", "desc": "Bolt & Nuts M12x30", "unit": "Pcs", "qty": 60.0, "rate": 8500.0, "qtyClaimed": 0}, {"id": "HW-147", "project": "EC-002", "desc": "Bolt & Nuts M12x50", "unit": "Pcs", "qty": 60.0, "rate": 8500.0, "qtyClaimed": 0}, {"id": "HW-148", "project": "EC-002", "desc": "Bolt & Nuts M16x350", "unit": "Pcs", "qty": 60.0, "rate": 8500.0, "qtyClaimed": 0}, {"id": "HW-149", "project": "EC-002", "desc": "Tinned copper Cable Lugs 70mm\u00b2", "unit": "Pcs", "qty": 100.0, "rate": 12000.0, "qtyClaimed": 0}, {"id": "HW-150", "project": "EC-002", "desc": "Tinned copper Cable Lugs 50mm", "unit": "Pcs", "qty": 100.0, "rate": 8500.0, "qtyClaimed": 0}, {"id": "HW-151", "project": "EC-002", "desc": "Civil works for MV line construction", "unit": "pcs", "qty": 12.0, "rate": 120000.0, "qtyClaimed": 0}, {"id": "HW-152", "project": "EC-002", "desc": "Allow for 18%- REG EUCL Supervision charges", "unit": "Sum", "qty": 1.0, "rate": 10800000.0, "qtyClaimed": 0}, {"id": "HW-153", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-Red", "unit": "roll", "qty": 2.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-154", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-black", "unit": "roll", "qty": 2.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-155", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-y/g", "unit": "roll", "qty": 2.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-156", "project": "EC-002", "desc": "Switched double socket outlet (2P+E),250V-Waterproof", "unit": "pcs", "qty": 4.0, "rate": 33610.0, "qtyClaimed": 0}, {"id": "HW-157", "project": "EC-002", "desc": "PVC conduit pipe of  25mm complete with junction boxes, bends and couplers", "unit": "pcs", "qty": 100.0, "rate": 2950.0, "qtyClaimed": 0}, {"id": "HW-158", "project": "EC-002", "desc": "Cable tie 4.8 x 400 Black", "unit": "box", "qty": 5.0, "rate": 26000.0, "qtyClaimed": 0}, {"id": "HW-159", "project": "EC-002", "desc": "Glass house / Conservatory house distribution board \nIP66 12 -way distribution board for with; \n- 32", "unit": "Pcs", "qty": 1.0, "rate": 580000.0, "qtyClaimed": 0}, {"id": "HW-160", "project": "EC-002", "desc": "LED  strip light", "unit": "lm", "qty": 100.0, "rate": 32000.0, "qtyClaimed": 0}, {"id": "HW-161", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-Red", "unit": "roll", "qty": 6.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-162", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-black", "unit": "roll", "qty": 6.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-163", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-y/g", "unit": "roll", "qty": 6.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-164", "project": "EC-002", "desc": "Switched double socket outlet (2P+E),250V-Waterproof", "unit": "pcs", "qty": 8.0, "rate": 33610.0, "qtyClaimed": 0}, {"id": "HW-165", "project": "EC-002", "desc": "PVC conduit pipe of  25mm complete with junction boxes, bends and couplers", "unit": "pcs", "qty": 500.0, "rate": 2950.0, "qtyClaimed": 0}, {"id": "HW-166", "project": "EC-002", "desc": "Cable tie 4.8 x 400 Black", "unit": "box", "qty": 5.0, "rate": 26000.0, "qtyClaimed": 0}, {"id": "HW-167", "project": "EC-002", "desc": "Gate valve", "unit": "Nr", "qty": 10.0, "rate": 25500.0, "qtyClaimed": 0}, {"id": "HW-168", "project": "EC-002", "desc": "Water meter", "unit": "Nr", "qty": 1.0, "rate": 100000.0, "qtyClaimed": 0}, {"id": "HW-169", "project": "EC-002", "desc": "Allow for 18%- WASAC Supervision & Connection charges", "unit": "Sum", "qty": 1.0, "rate": 1000000.0, "qtyClaimed": 0}, {"id": "HW-170", "project": "EC-002", "desc": "Excavation trench to receive pipes (500 mm wide x not exceed 700 mm depth )", "unit": "Cm", "qty": 197.75, "rate": 2867.0, "qtyClaimed": 0}, {"id": "HW-171", "project": "EC-002", "desc": "500 mm wide x 100 mm thick sand bed (on the top and below pipe) This item includes importing sand, f", "unit": "Cm", "qty": 28.25, "rate": 34236.0, "qtyClaimed": 0}, {"id": "HW-172", "project": "EC-002", "desc": "Backfilling", "unit": "Cm", "qty": 169.5, "rate": 2194.0, "qtyClaimed": 0}, {"id": "HW-173", "project": "EC-002", "desc": "Warning tape above 250 mm from cable", "unit": "Lm", "qty": 565.0, "rate": 300.0, "qtyClaimed": 0}, {"id": "HW-174", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 25.0, "rate": 29600.0, "qtyClaimed": 0}, {"id": "HW-175", "project": "EC-002", "desc": "63mm PVC Pipe pn10", "unit": "Lm", "qty": 25.0, "rate": 21000.0, "qtyClaimed": 0}, {"id": "HW-176", "project": "EC-002", "desc": "1. Sewage Pumping System (Duty/Standby)\nAutomatic wastewater transfer system comprising 2 submersibl", "unit": "lumpsum", "qty": 1.0, "rate": 8500000.0, "qtyClaimed": 0}, {"id": "HW-177", "project": "EC-002", "desc": "700 mm wide x 100 mm thick sand bed (on the top and below pipe) This item includes importing sand, f", "unit": "Cm", "qty": 3.5, "rate": 34236.0, "qtyClaimed": 0}, {"id": "HW-178", "project": "EC-002", "desc": "20Cu Rain Water collection tank", "unit": "Item", "qty": 1.0, "rate": 1500000.0, "qtyClaimed": 0}, {"id": "HW-179", "project": "EC-002", "desc": "Supply and fix low level WATER CLOSET confirming to BS 3402.and comprising ,white glazed vitreous ch", "unit": "Pcs", "qty": 2.0, "rate": 895000.0, "qtyClaimed": 0}, {"id": "HW-180", "project": "EC-002", "desc": "Supply and fix DISABLED WATER CLOSET white glazed vitreous china WC pan, 9litres capacity white vitr", "unit": "Pcs", "qty": 1.0, "rate": 985000.0, "qtyClaimed": 0}, {"id": "HW-181", "project": "EC-002", "desc": "Supply and mount Console Lavatory single hole size 600Wx 450Dx 130H mm mounted on a cabinet MDF of 8", "unit": "Pcs", "qty": 1.0, "rate": 950000.0, "qtyClaimed": 0}, {"id": "HW-182", "project": "EC-002", "desc": "Supply and fix crystal MIRROR GLASS, including chrome plated brass, clips and screws and shelves and", "unit": "Pcs", "qty": 1.0, "rate": 250000.0, "qtyClaimed": 0}, {"id": "HW-183", "project": "EC-002", "desc": "Wall mounted toilet roll holder in stainless steel or Aluminium", "unit": "Pcs", "qty": 3.0, "rate": 98000.0, "qtyClaimed": 0}, {"id": "HW-184", "project": "EC-002", "desc": "Supply and fix Automatic SOAP  DISPENSER 1.8L Capacity, finish in Aluminium/ABS/Chrome", "unit": "Pcs", "qty": 1.0, "rate": 288000.0, "qtyClaimed": 0}, {"id": "HW-185", "project": "EC-002", "desc": "Supply and install and test 100-litres Electric water heaters including accessories", "unit": "No.", "qty": 1.0, "rate": 3000000.0, "qtyClaimed": 0}, {"id": "HW-186", "project": "EC-002", "desc": "Supply & install and test undersink grease traps for the kitchen sinks", "unit": "No.", "qty": 1.0, "rate": 1000000.0, "qtyClaimed": 0}, {"id": "HW-187", "project": "EC-002", "desc": "Flexible tubing 450mm long", "unit": "Nr", "qty": 7.0, "rate": 23600.0, "qtyClaimed": 0}, {"id": "HW-188", "project": "EC-002", "desc": "Angle valves as Pex England Grohe", "unit": "Nr", "qty": 7.0, "rate": 28500.0, "qtyClaimed": 0}, {"id": "HW-189", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 60.0, "rate": 29600.0, "qtyClaimed": 0}, {"id": "HW-190", "project": "EC-002", "desc": "63mm PVC Pipe pn10", "unit": "Lm", "qty": 40.0, "rate": 21000.0, "qtyClaimed": 0}, {"id": "HW-191", "project": "EC-002", "desc": "110mm WC connector", "unit": "No", "qty": 3.0, "rate": 52000.0, "qtyClaimed": 0}, {"id": "HW-192", "project": "EC-002", "desc": "Blocks manholes for waste water drainage with mass  concrete base 100mm thick, GRP manhole cover  an", "unit": "No.", "qty": 6.0, "rate": 1350000.0, "qtyClaimed": 0}, {"id": "HW-193", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 28.0, "rate": 29600.0, "qtyClaimed": 0}, {"id": "HW-K12a.051", "project": "EC-002", "desc": "Excavation : This item includes the supply of respective equipment and operators, surveying, excavat", "unit": "m3", "qty": 87.37, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-K12a.052", "project": "EC-002", "desc": "Hardcore filling : This item includes supply of granite stones with 100mm - 400mm diameter, lay, lev", "unit": "m3", "qty": 82.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "HW-K12a.053", "project": "EC-002", "desc": "Laying blinding concrete : This item includes supply of granite aggregates, sand, cement, cast concr", "unit": "m3", "qty": 2.89, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-K12a.054", "project": "EC-002", "desc": "Foundation, ground beam and sub-columns works : This item includes supply of granite aggregate, sand", "unit": "m3", "qty": 34.23, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-K12a.055", "project": "EC-002", "desc": "Construction of suspended reinforced concrete floor : This item includes supply of granite aggregate", "unit": "m3", "qty": 17.88, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-K12a.056", "project": "EC-002", "desc": "Finishing for ground slab : This includes suppy of cement, sand and finishing materials and do finis", "unit": "m2", "qty": 92.87, "rate": 6357.24, "qtyClaimed": 0}, {"id": "HW-K12a.057", "project": "EC-002", "desc": "Columns and ring beam : This item includes supply of granite aggregate, sand, cement, reinforcement ", "unit": "m3", "qty": 9.22, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-K12a.058", "project": "EC-002", "desc": "Construction of walls by concrete blocks : This item includes supply of hollow concrete blocks, sand", "unit": "m2", "qty": 171.03, "rate": 25040.1, "qtyClaimed": 0}, {"id": "HW-K12a.059", "project": "EC-002", "desc": "Construction of walls by concrete vent blocks : This item includes supply of concrete vent blocks, s", "unit": "m2", "qty": 14.22, "rate": 25331.61, "qtyClaimed": 0}, {"id": "HW-K12a.060", "project": "EC-002", "desc": "Internal and external concrete blocks wall finishing : This includes suppy of cement, sand and paint", "unit": "m2", "qty": 374.86, "rate": 12026.99, "qtyClaimed": 0}, {"id": "HW-K12a.062", "project": "EC-002", "desc": "Fixing of doors : This item includes supply of assempled steel doors (900x2100mm) with frames, fixin", "unit": "Pc", "qty": 10.0, "rate": 314639.56, "qtyClaimed": 0}, {"id": "HW-K12a.063", "project": "EC-002", "desc": "Wooden ramp for facility access : This item includes supply relevant inclined, vertical and horizont", "unit": "m2", "qty": 16.0, "rate": 108000.0, "qtyClaimed": 0}, {"id": "HW-K12a.064", "project": "EC-002", "desc": "Handrails on the sides of ramp : This item includes supply relevant vertical and horizontal handrail", "unit": "lm", "qty": 18.1, "rate": 72258.52, "qtyClaimed": 0}, {"id": "HW-207", "project": "EC-002", "desc": "DISTRIBUTION BOARD : IP66 4-way distribution with; \n- 32A MCB\n- 32 A, 32 Ma RCB\n- 25A irrigation bre", "unit": "pcs", "qty": 1.0, "rate": 300000.0, "qtyClaimed": 0}, {"id": "HW-208", "project": "EC-002", "desc": "LIGHTS : Panel light LED  18 watt", "unit": "pcs", "qty": 6.0, "rate": 56000.0, "qtyClaimed": 0}, {"id": "HW-209", "project": "EC-002", "desc": "CABLES : PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-Red", "unit": "roll", "qty": 5.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-210", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-black", "unit": "roll", "qty": 5.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-211", "project": "EC-002", "desc": "PVC Insulated Copper Cable 1-core stranded/Semi rigid 1x2,5mm2 for  power sockets-y/g", "unit": "roll", "qty": 5.0, "rate": 85000.0, "qtyClaimed": 0}, {"id": "HW-212", "project": "EC-002", "desc": "CONDUITS : PVC Flexible conduit pipe of 25mm complete with junction boxes, bends and couplers", "unit": "pcs", "qty": 50.0, "rate": 2950.0, "qtyClaimed": 0}, {"id": "HW-213", "project": "EC-002", "desc": "Cable tie 4.8 x 400 Black", "unit": "box", "qty": 5.0, "rate": 26000.0, "qtyClaimed": 0}, {"id": "HW-214", "project": "EC-002", "desc": "Allow for earthing systems for distribution board which includes earth wire,chemical, inspection pit", "unit": "sum", "qty": 1.0, "rate": 1300000.0, "qtyClaimed": 0}, {"id": "HW-215", "project": "EC-002", "desc": "Ceramic water closets\nThis includes supply of public purpose ceramic WCs and fix according to detail", "unit": "Pcs", "qty": 6.0, "rate": 450000.0, "qtyClaimed": 0}, {"id": "HW-216", "project": "EC-002", "desc": "Supply and fix DISABLED WATER CLOSET white glazed vitreous china WC pan, 9litres capacity white vitr", "unit": "Pcs", "qty": 1.0, "rate": 585000.0, "qtyClaimed": 0}, {"id": "HW-217", "project": "EC-002", "desc": "Ceramic urinals\nThis includes supply of public purpose ceramic urinals and fix according to detailed", "unit": "Pc", "qty": 3.0, "rate": 186000.0, "qtyClaimed": 0}, {"id": "HW-218", "project": "EC-002", "desc": "Ceramic hand wash basins\nThis includes supply of public purpose ceramic urinals and fix according to", "unit": "Pc", "qty": 6.0, "rate": 220000.0, "qtyClaimed": 0}, {"id": "HW-219", "project": "EC-002", "desc": "Supply and fix crystal MIRROR GLASS, including chrome plated brass, clips and screws and shelves and", "unit": "Pcs", "qty": 2.0, "rate": 200000.0, "qtyClaimed": 0}, {"id": "HW-220", "project": "EC-002", "desc": "Hand dryer smart flow, white ABS Material.", "unit": "Pcs", "qty": 2.0, "rate": 295000.0, "qtyClaimed": 0}, {"id": "HW-221", "project": "EC-002", "desc": "Wall mounted toilet roll holder in stainless steel or Aluminium", "unit": "Pcs", "qty": 5.0, "rate": 98000.0, "qtyClaimed": 0}, {"id": "HW-222", "project": "EC-002", "desc": "Supply and fix Automatic SOAP  DISPENSER 1.8L Capacity, finish in Aluminium/ABS/Chrome", "unit": "Pcs", "qty": 2.0, "rate": 188000.0, "qtyClaimed": 0}, {"id": "HW-223", "project": "EC-002", "desc": "Flexible tubing 450mm long", "unit": "Nr", "qty": 16.0, "rate": 23600.0, "qtyClaimed": 0}, {"id": "HW-224", "project": "EC-002", "desc": "Angle valves as Pex England Grohe", "unit": "Nr", "qty": 16.0, "rate": 25500.0, "qtyClaimed": 0}, {"id": "HW-225", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 85.0, "rate": 19600.0, "qtyClaimed": 0}, {"id": "HW-226", "project": "EC-002", "desc": "63mm PVC Pipe pn10", "unit": "Lm", "qty": 65.0, "rate": 16500.0, "qtyClaimed": 0}, {"id": "HW-227", "project": "EC-002", "desc": "50mm PVC Pipe pn10", "unit": "Lm", "qty": 30.0, "rate": 12500.0, "qtyClaimed": 0}, {"id": "HW-228", "project": "EC-002", "desc": "110mm WC connector", "unit": "No", "qty": 7.0, "rate": 31500.0, "qtyClaimed": 0}, {"id": "HW-229", "project": "EC-002", "desc": "Blocks manholes for waste water drainage with mass  concrete base 100mm thick, GRP manhole cover  an", "unit": "No.", "qty": 4.0, "rate": 850000.0, "qtyClaimed": 0}, {"id": "HW-230", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 28.0, "rate": 19500.0, "qtyClaimed": 0}, {"id": "HW-231", "project": "EC-002", "desc": "Filling of murram for parkingThis item includes importing murrum, fill, spread, level, compact accor", "unit": "m3", "qty": 2800.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-K12a.085", "project": "EC-002", "desc": "Parking This item includes supply of volcanic paving blocks, kerbs, sand and the like, lay according", "unit": "m2", "qty": 5630.0, "rate": 26498.81, "qtyClaimed": 0}, {"id": "HW-233", "project": "EC-002", "desc": "ExcavationThis item includes the supply of respective equipment and operators, surveying, excavation", "unit": "Cm", "qty": 48.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-234", "project": "EC-002", "desc": "Laying of Blinding : Plain: Normal: class 15: blinding 50mm thick: to", "unit": "Cm", "qty": 4.0, "rate": 157306.6, "qtyClaimed": 0}, {"id": "HW-235", "project": "EC-002", "desc": "RC Concrete works : This item includes supply of granite aggregates, sand, cement, reinforcement bar", "unit": "Cm", "qty": 35.28, "rate": 381541.67, "qtyClaimed": 0}, {"id": "HW-236", "project": "EC-002", "desc": "Hardcore filling : This item includes supply of stone 120-350mm diameter, murrum (with 35-40mm aggre", "unit": "Cm", "qty": 40.03, "rate": 32308.72, "qtyClaimed": 0}, {"id": "HW-237", "project": "EC-002", "desc": "200mm thick : externalThis item includes supply of hollow concrete blocks, sand, cement, finishing m", "unit": "Sm", "qty": 165.69, "rate": 25040.1, "qtyClaimed": 0}, {"id": "HW-238", "project": "EC-002", "desc": "Internal concrete blocks wall finishing(plaster and Paint : Internal concrete blocks wall finishing ", "unit": "Sm", "qty": 395.98, "rate": 12026.99, "qtyClaimed": 0}, {"id": "HW-239", "project": "EC-002", "desc": "Truss:60 x40x2 mm RHS all the members : supply and install Truss:60 x40x2 mm RHS all the members", "unit": "Lm", "qty": 145.26, "rate": 6691.52, "qtyClaimed": 0}, {"id": "HW-240", "project": "EC-002", "desc": "Shingle  roofing sheets: from approved manufacturer: fixed to manufacture's specifications : supply ", "unit": "Sm", "qty": 22.0, "rate": 25257.66, "qtyClaimed": 0}, {"id": "HW-241", "project": "EC-002", "desc": "Supply and fix Mildsteel Gutter : Supply and fix Mildsteel Gutter", "unit": "Lm", "qty": 9.0, "rate": 33748.68, "qtyClaimed": 0}, {"id": "HW-242", "project": "EC-002", "desc": "Non slip ceramic floor tiles: from approved manufacturer: fixed with approved adhesive. Grouted in c", "unit": "Sm", "qty": 14.2, "rate": 41036.77, "qtyClaimed": 0}, {"id": "HW-243", "project": "EC-002", "desc": "Ditto but to Skirting : Supply and install the Ditto but to Skirting", "unit": "Lm", "qty": 20.2, "rate": 9887.78, "qtyClaimed": 0}, {"id": "HW-244", "project": "EC-002", "desc": "Ceiling Finishes : This item includes supply of relevant timber for brandering, ceiling finish mater", "unit": "Sm", "qty": 13.52, "rate": 53621.44, "qtyClaimed": 0}, {"id": "HW-245", "project": "EC-002", "desc": "W1 1200x1500 : Supply,assemble and fix the following windows: Side sliding: frames screw to wall jam", "unit": "Sm", "qty": 1.0, "rate": 200000.0, "qtyClaimed": 0}, {"id": "HW-246", "project": "EC-002", "desc": "D 1 1000x2400 : This item includes supply of assembled aluminium doors with frames, fixing on wall o", "unit": "Sm", "qty": 2.4, "rate": 200000.0, "qtyClaimed": 0}, {"id": "HW-247", "project": "EC-002", "desc": "D 1 900x2400 : This item includes supply of assembled aluminium doors with frames, fixing on wall op", "unit": "Sm", "qty": 2.16, "rate": 200000.0, "qtyClaimed": 0}, {"id": "HW-248", "project": "EC-002", "desc": "Supply and lay 3C X 6mm2 PVC Copper cable from Main Board to SPN above. (Measured from site)", "unit": "lm", "qty": 10.0, "rate": 16500.0, "qtyClaimed": 0}, {"id": "HW-249", "project": "EC-002", "desc": "Boom gate : Supply and install the approved pre-painted boom gate barrier supplied by CENTURION 4.5m", "unit": "Pc", "qty": 1.0, "rate": 7500000.0, "qtyClaimed": 0}, {"id": "HW-250", "project": "EC-002", "desc": "DISTRIBUTION BOARD : IP66 4-way distribution board with; \n- MCB 20 A\n- 20 A, 30 Ma RCB\n- 2 Pcs of so", "unit": "pcs", "qty": 1.0, "rate": 200000.0, "qtyClaimed": 0}, {"id": "HW-251", "project": "EC-002", "desc": "SOCKETS : Switched double socket outlet (2P+E),250V", "unit": "pcs", "qty": 4.0, "rate": 35000.0, "qtyClaimed": 0}, {"id": "HW-252", "project": "EC-002", "desc": "LIGHTINGS : 1200mm long, Water proof light complete with 1x18W LED tube", "unit": "Pcs", "qty": 3.0, "rate": 45000.0, "qtyClaimed": 0}, {"id": "HW-253", "project": "EC-002", "desc": "18W outdoor surface mount cylindrical downlights/canopy lights", "unit": "Pcs", "qty": 3.0, "rate": 35000.0, "qtyClaimed": 0}, {"id": "HW-254", "project": "EC-002", "desc": "CONDUITS : PVC Flexible conduit pipe of 25mm complete with junction boxes, bends and couplers", "unit": "pcs", "qty": 50.0, "rate": 2950.0, "qtyClaimed": 0}, {"id": "HW-255", "project": "EC-002", "desc": "Cable tie 4.8 x 400 Black", "unit": "box", "qty": 5.0, "rate": 26000.0, "qtyClaimed": 0}, {"id": "HW-256", "project": "EC-002", "desc": "110mm PVC Pipe pn10", "unit": "Lm", "qty": 24.0, "rate": 19500.0, "qtyClaimed": 0}, {"id": "HW-257", "project": "EC-002", "desc": "Provision of 3D Lettering signage\nRusted steel laser cut siganage with light effect", "unit": "Item", "qty": 1.0, "rate": 4000000.0, "qtyClaimed": 0}, {"id": "HW-258", "project": "EC-002", "desc": "Raised 600 mm high, stone wall with 400 thick", "unit": "m3", "qty": 24.0, "rate": 69253.51, "qtyClaimed": 0}, {"id": "HW-259", "project": "EC-002", "desc": "RC Coping bullnose 500mm x 500mm x 70mm light grey", "unit": "lm", "qty": 100.0, "rate": 24000.0, "qtyClaimed": 0}, {"id": "HW-260", "project": "EC-002", "desc": "Cladding wall mould strips , sandstone colour", "unit": "m2", "qty": 120.0, "rate": 22962.54, "qtyClaimed": 0}, {"id": "HW-261", "project": "EC-002", "desc": "4 core x 2.5 mm2  uplighetrs cable", "unit": "lm", "qty": 115.0, "rate": 10500.0, "qtyClaimed": 0}, {"id": "HW-K16.035", "project": "EC-002", "desc": "Excavation of top soil for walkways : This item includes the supply of respective equipment and oper", "unit": "m3", "qty": 2002.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "HW-K16.036", "project": "EC-002", "desc": "Filling of murram for walkways : This item includes importing murrum, fill, spread, level, compact a", "unit": "m3", "qty": 702.58, "rate": 11831.65, "qtyClaimed": 0}, {"id": "HW-K16.038", "project": "EC-002", "desc": "Filling of sand for walkways : This item includes importing sand, fill, spread, level, compact accor", "unit": "m3", "qty": 351.29, "rate": 34235.6, "qtyClaimed": 0}, {"id": "HW-K16.039", "project": "EC-002", "desc": "Laying of volcanic pavestones  : This item includes supply of volcanic paving blocks, kerbs, sand an", "unit": "m2", "qty": 1756.46, "rate": 26498.81, "qtyClaimed": 0}, {"id": "HW-266", "project": "EC-002", "desc": "Hardcore filling : This item includes supply of granite stones with 100mm - 400mm diameter, lay, lev", "unit": "Cm", "qty": 878.23, "rate": 32308.72, "qtyClaimed": 0}, {"id": "HW-267", "project": "EC-002", "desc": "Geotextile : This item includes supply of geotextile materials, lay under and on sides of embarkment", "unit": "Sm", "qty": 2816.11, "rate": 4000.0, "qtyClaimed": 0}, {"id": "HW-268", "project": "EC-002", "desc": "Gabion : This item includes supply of green pvc coated wire mesh, stones and construct gabions accor", "unit": "Cm", "qty": 220.0, "rate": 83279.21, "qtyClaimed": 0}, {"id": "HW-269", "project": "EC-002", "desc": "Angle line 50x50x2 : Supply and install 50x50x3mm steel Angle iron for the for the formation of the ", "unit": "Lm", "qty": 110.0, "rate": 12683.14, "qtyClaimed": 0}, {"id": "HW-270", "project": "EC-002", "desc": "Flat bar : Supply and install 50x50x3mm steel Angle iron for the for the formation of the frame for ", "unit": "Lm", "qty": 110.0, "rate": 12683.14, "qtyClaimed": 0}, {"id": "KB-K12a.051", "project": "EC-002", "desc": "This item includes the supply of respective equipment and operators, surveying, excavation of the so", "unit": "m3", "qty": 21.97, "rate": 11930.02, "qtyClaimed": 0}, {"id": "KB-K12a.052", "project": "EC-002", "desc": "This item includes supply of granite stones with 100mm - 400mm diameter, lay, level, grade according", "unit": "m3", "qty": 6.59, "rate": 438335.22, "qtyClaimed": 0}, {"id": "KB-K12a.053", "project": "EC-002", "desc": "This item includes supply of granite aggregates, sand, cement, cast concrete ratio 1:2:4 according t", "unit": "m3", "qty": 1.1, "rate": 426315.15, "qtyClaimed": 0}, {"id": "KB-K12a.054", "project": "EC-002", "desc": "This item includes supply of granite aggregate, sand, cement, reinforcement bars, formwork materials", "unit": "m3", "qty": 4.64, "rate": 3004819.14, "qtyClaimed": 0}, {"id": "KB-K12a.055", "project": "EC-002", "desc": "This item includes supply of granite aggregate, sand, cement, reinforcement bars, formwork materials", "unit": "m3", "qty": 9.67, "rate": 753186.94, "qtyClaimed": 0}, {"id": "KB-K12a.056", "project": "EC-002", "desc": "This includes suppy of cement, sand and finishing materials and do finishing according to detailed d", "unit": "m2", "qty": 64.48, "rate": 10387.1, "qtyClaimed": 0}, {"id": "KB-K12a.057", "project": "EC-002", "desc": "This item includes supply of granite aggregate, sand, cement, reinforcement bars, formwork materials", "unit": "m3", "qty": 3.43, "rate": 1095142.54, "qtyClaimed": 0}, {"id": "KB-K12a.058", "project": "EC-002", "desc": "This item includes supply of hollow concrete blocks, sand, cement, finishing materials construct wal", "unit": "m2", "qty": 140.22, "rate": 32120.13, "qtyClaimed": 0}, {"id": "KB-K12a.059", "project": "EC-002", "desc": "This item includes supply of concrete vent blocks, sand, cement, finishing materials construct walls", "unit": "m2", "qty": 14.22, "rate": 26333.89, "qtyClaimed": 0}, {"id": "KB-K12a.060", "project": "EC-002", "desc": "This includes suppy of cement, sand and painting materials and do finishing according to detailed de", "unit": "m2", "qty": 308.89, "rate": 11417.35, "qtyClaimed": 0}, {"id": "KB-K12a.062", "project": "EC-002", "desc": "This item includes supply of assempled steel doors (900x2100mm) with frames, fixing on wall openings", "unit": "Pc", "qty": 10.0, "rate": 340200.0, "qtyClaimed": 0}, {"id": "KB-K12a.063", "project": "EC-002", "desc": "This item includes supply relevant inclined, vertical and horizontal timber members, fix the structu", "unit": "m2", "qty": 16.0, "rate": 90000.0, "qtyClaimed": 0}, {"id": "KB-K12a.064", "project": "EC-002", "desc": "This item includes supply relevant vertical and horizontal handrail timber members, fix the structur", "unit": "lm", "qty": 16.0, "rate": 88237.5, "qtyClaimed": 0}, {"id": "KB-K12a.066", "project": "EC-002", "desc": "This item includes supply of 20mm diameter pvc pipes and fix according to detailed design including ", "unit": "lm", "qty": 49.8, "rate": 2808.0, "qtyClaimed": 0}, {"id": "KB-K12a.069", "project": "EC-002", "desc": "This item includes supply of 1.5mm\u00b2 earthing cable and and lay through 20mm diameter pvc conduit acc", "unit": "lm", "qty": 74.7, "rate": 2527.2, "qtyClaimed": 0}, {"id": "KB-K12a.075", "project": "EC-002", "desc": "This item includes supply of  approved restaurant purpose lights complete with sockets and accessori", "unit": "Pc", "qty": 6.0, "rate": 49140.0, "qtyClaimed": 0}, {"id": "KB-K12a.076", "project": "EC-002", "desc": "This includes supply of 110mm diameter fowl water drainage pvc pipes and accessories, lay and fix ac", "unit": "lm", "qty": 50.0, "rate": 11084.58, "qtyClaimed": 0}, {"id": "KB-K12a.077", "project": "EC-002", "desc": "This includes supply of 90mm diameter waste water drainage pvc pipes and accessories, lay and fix ac", "unit": "lm", "qty": 50.0, "rate": 11084.58, "qtyClaimed": 0}, {"id": "KB-K12a.078", "project": "EC-002", "desc": "This includes supply of 50mm diameter waste water drainage pvc pipes and accessories, lay and fix ac", "unit": "lm", "qty": 24.0, "rate": 4446.0, "qtyClaimed": 0}, {"id": "KB-K12a.079", "project": "EC-002", "desc": "This includes supply of 40mm diameter PPR cold water pipes, lay and fix according to detailed design", "unit": "lm", "qty": 60.0, "rate": 3510.0, "qtyClaimed": 0}, {"id": "KB-K12a.080", "project": "EC-002", "desc": "This includes supply of 25mm diameter PPR cold water pipes, lay and fix according to detailed design", "unit": "lm", "qty": 100.0, "rate": 1207.44, "qtyClaimed": 0}, {"id": "KB-K12a.081", "project": "EC-002", "desc": "This includes supply of public purpose ceramic WCs and fix according to detailed design including la", "unit": "Pc", "qty": 10.0, "rate": 491400.0, "qtyClaimed": 0}, {"id": "KB-K12a.082", "project": "EC-002", "desc": "This includes supply of public purpose ceramic urinals and fix according to detailed design includin", "unit": "Pc", "qty": 3.0, "rate": 210600.0, "qtyClaimed": 0}, {"id": "KB-K12a.083", "project": "EC-002", "desc": "This includes supply of public purpose ceramic urinals and fix according to detailed design includin", "unit": "Pc", "qty": 6.0, "rate": 245700.0, "qtyClaimed": 0}, {"id": "KB-K12a.085", "project": "EC-002", "desc": "This item includes supply of volcanic paving blocks, kerbs, sand and the like, lay according to deta", "unit": "m2", "qty": 600.0, "rate": 263427.51, "qtyClaimed": 0}, {"id": "KB-K16.035", "project": "EC-002", "desc": "This item includes the supply of respective equipment and operators, surveying, excavation of the so", "unit": "m3", "qty": 10601.0, "rate": 611.87, "qtyClaimed": 0}, {"id": "KB-K16.036", "project": "EC-002", "desc": "This item includes importing murrum, fill, spread, level, compact according to detailed design inclu", "unit": "m3", "qty": 13251.0, "rate": 645.16, "qtyClaimed": 0}, {"id": "KB-K16.038", "project": "EC-002", "desc": "This item includes importing sand, fill, spread, level, compact according to detailed design includi", "unit": "m3", "qty": 1325.0, "rate": 9493.64, "qtyClaimed": 0}, {"id": "KB-K16.039", "project": "EC-002", "desc": "This item includes supply of volcanic paving blocks, kerbs, sand and the like, lay according to deta", "unit": "m2", "qty": 26503.0, "rate": 1627.29, "qtyClaimed": 0}, {"id": "PD-1", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 226.6, "rate": 2866.5, "qtyClaimed": 0}, {"id": "PD-2", "project": "EC-002", "desc": "waterproofing sheet", "unit": "m2", "qty": 1133.0, "rate": 2500.0, "qtyClaimed": 0}, {"id": "PD-3", "project": "EC-002", "desc": "backfilling", "unit": "m3", "qty": 30.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "PD-4", "project": "EC-002", "desc": "Blinding concrete", "unit": "m3", "qty": 56.65, "rate": 157306.6, "qtyClaimed": 0}, {"id": "PD-5", "project": "EC-002", "desc": "RC walls", "unit": "m3", "qty": 23.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "PD-6", "project": "EC-002", "desc": "RC Slabs", "unit": "m3", "qty": 211.0, "rate": 381541.67, "qtyClaimed": 0}, {"id": "PD-7", "project": "EC-002", "desc": "RC Coping bullnose 500mm x 500mm x 70mm light grey", "unit": "lm", "qty": 116.0, "rate": 13594.47, "qtyClaimed": 0}, {"id": "PD-8", "project": "EC-002", "desc": "Cladding wall mould strips , sandstone colour", "unit": "m2", "qty": 58.0, "rate": 22962.54, "qtyClaimed": 0}, {"id": "PD-4ii.b", "project": "EC-002", "desc": "Provision for expansion joints Expansion joint to consist of 125 x 125mm x 60mm cobble strips butt j", "unit": "Lm", "qty": 254.0, "rate": 15886.16, "qtyClaimed": 0}, {"id": "PD-10", "project": "EC-002", "desc": "Allowance for Plumbing works", "unit": "ls", "qty": 1.0, "rate": 8500000.0, "qtyClaimed": 0}, {"id": "GW-a.", "project": "EC-002", "desc": "Murram platform stabilization", "unit": "m3", "qty": 2176.46, "rate": 9788.14, "qtyClaimed": 0}, {"id": "GW-b.", "project": "EC-002", "desc": "Backfill", "unit": "m3", "qty": 4352.92, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-3", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 193.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-4", "project": "EC-002", "desc": "Rockfill", "unit": "m3", "qty": 80.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "GW-5", "project": "EC-002", "desc": "Blinding", "unit": "m3", "qty": 8.0, "rate": 157306.6, "qtyClaimed": 0}, {"id": "GW-6", "project": "EC-002", "desc": "Stone masonary", "unit": "m3", "qty": 436.04, "rate": 69253.51, "qtyClaimed": 0}, {"id": "GW-7", "project": "EC-002", "desc": "Backfill", "unit": "m3", "qty": 571.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-8", "project": "EC-002", "desc": "Pointing", "unit": "sqm", "qty": 95.0, "rate": 1910.29, "qtyClaimed": 0}, {"id": "GW-9", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 46.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-10", "project": "EC-002", "desc": "Blinding", "unit": "m3", "qty": 2.3, "rate": 157306.6, "qtyClaimed": 0}, {"id": "GW-11", "project": "EC-002", "desc": "Stone masonary", "unit": "m3", "qty": 32.0, "rate": 69253.51, "qtyClaimed": 0}, {"id": "GW-12", "project": "EC-002", "desc": "Stone masonary channel", "unit": "m3", "qty": 36.0, "rate": 69253.51, "qtyClaimed": 0}, {"id": "GW-13", "project": "EC-002", "desc": "Backfill", "unit": "m3", "qty": 592.9, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-14", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 46.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-15", "project": "EC-002", "desc": "Blinding", "unit": "m3", "qty": 4.6, "rate": 157306.6, "qtyClaimed": 0}, {"id": "GW-16", "project": "EC-002", "desc": "Stone masonary", "unit": "m3", "qty": 46.0, "rate": 69253.51, "qtyClaimed": 0}, {"id": "GW-17", "project": "EC-002", "desc": "Excavation", "unit": "m3", "qty": 132.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-18", "project": "EC-002", "desc": "Rockfill", "unit": "m3", "qty": 76.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "GW-19", "project": "EC-002", "desc": "100 mm thick blinding", "unit": "m3", "qty": 12.6, "rate": 157306.6, "qtyClaimed": 0}, {"id": "GW-20", "project": "EC-002", "desc": "Stone masonary", "unit": "m3", "qty": 178.0, "rate": 69253.51, "qtyClaimed": 0}, {"id": "GW-21", "project": "EC-002", "desc": "Backfill", "unit": "m3", "qty": 108.0, "rate": 9607.07, "qtyClaimed": 0}, {"id": "GW-22", "project": "EC-002", "desc": "break out  existing concrete screed", "unit": "Sqm", "qty": 710.37, "rate": 2500.0, "qtyClaimed": 0}, {"id": "GW-23", "project": "EC-002", "desc": "Excavation to remove concrete structure and asphalt", "unit": "m3", "qty": 1278.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-24", "project": "EC-002", "desc": "Backfill excavation to remove concrete structure and asphalt", "unit": "m3", "qty": 973.0, "rate": 11832.0, "qtyClaimed": 0}, {"id": "GW-25", "project": "EC-002", "desc": "Reinforced structure concrete breaking", "unit": "m3", "qty": 78.0, "rate": 20000.0, "qtyClaimed": 0}, {"id": "GW-26", "project": "EC-002", "desc": "Load and curt away demolished debris", "unit": "Sqm", "qty": 710.0, "rate": 3492.23, "qtyClaimed": 0}, {"id": "GW-27", "project": "EC-002", "desc": "Rockfill", "unit": "m3", "qty": 208.8, "rate": 32308.72, "qtyClaimed": 0}, {"id": "GW-28", "project": "EC-002", "desc": "Geotextile", "unit": "Sqm", "qty": 700.89, "rate": 4500.0, "qtyClaimed": 0}, {"id": "GW-29", "project": "EC-002", "desc": "Filling of murram for parkingThis item includes importing murrum, fill, spread, level, compact accor", "unit": "m3", "qty": 490.7, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-30", "project": "EC-002", "desc": "Parking This item includes supply of volcanic paving blocks, kerbs, sand and the like, lay according", "unit": "Sqm", "qty": 820.0, "rate": 26498.81, "qtyClaimed": 0}, {"id": "GW-31", "project": "EC-002", "desc": "Rockfill", "unit": "m3", "qty": 606.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "GW-32", "project": "EC-002", "desc": "Geotextile", "unit": "Sqm", "qty": 1200.0, "rate": 4500.0, "qtyClaimed": 0}, {"id": "GW-33", "project": "EC-002", "desc": "Murrum", "unit": "m3", "qty": 252.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-34", "project": "EC-002", "desc": "Angle line 50x50x2", "unit": "Lm", "qty": 600.0, "rate": 12683.14, "qtyClaimed": 0}, {"id": "GW-35", "project": "EC-002", "desc": "Flat bar", "unit": "Lm", "qty": 600.0, "rate": 12683.14, "qtyClaimed": 0}, {"id": "GW-36", "project": "EC-002", "desc": "Surface preparation\nThis item includes bulk earthworks, cut, fill , and shaping", "unit": "m3", "qty": 3250.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-37", "project": "EC-002", "desc": "Load and curt away existing mud  soil", "unit": "m3", "qty": 4210.72, "rate": 3492.23, "qtyClaimed": 0}, {"id": "GW-38", "project": "EC-002", "desc": "Spreading existing red soil (mud soil)", "unit": "m3", "qty": 4211.0, "rate": 2043.51, "qtyClaimed": 0}, {"id": "GW-39", "project": "EC-002", "desc": "Backfill\nThis item includes importing red, fill, spread, level, and compact including labour, equipm", "unit": "m3", "qty": 6180.0, "rate": 9607.07, "qtyClaimed": 0}, {"id": "GW-40", "project": "EC-002", "desc": "Surface preparation includes bulk earthworks, cut, fill , and shaping", "unit": "Sqm", "qty": 300.0, "rate": 2866.5, "qtyClaimed": 0}, {"id": "GW-41", "project": "EC-002", "desc": "Rockfill not exceed 700 mm high", "unit": "Sqm", "qty": 210.0, "rate": 32308.72, "qtyClaimed": 0}, {"id": "GW-42", "project": "EC-002", "desc": "Geotextile", "unit": "Sqm", "qty": 300.0, "rate": 4500.0, "qtyClaimed": 0}, {"id": "GW-43", "project": "EC-002", "desc": "Murrum filling and compaction", "unit": "m3", "qty": 150.0, "rate": 11831.65, "qtyClaimed": 0}, {"id": "GW-44", "project": "EC-002", "desc": "Supply of volcanic paving blocks, kerbs, sand and the like, lay according to detailed design includi", "unit": "Sqm", "qty": 300.0, "rate": 26498.81, "qtyClaimed": 0}, {"id": "H2-1", "project": "EC-002", "desc": "Recycled plastic/timber decking. (to manufacturers specifications and details", "unit": "M2", "qty": 581.0, "rate": 256713.6, "qtyClaimed": 0}, {"id": "H2-2", "project": "EC-002", "desc": "BENCHES: Provision for precast concrete benches 1800 -2000mm(L) x 500mm(W) TURIN Range", "unit": "No", "qty": 12.0, "rate": 1281214.79, "qtyClaimed": 0}, {"id": "H2-1i.", "project": "EC-002", "desc": "Recycled plastic / timber deck with 1m high balustrade\n(To manufacturer's specifications and details", "unit": "m\u00b2", "qty": 581.0, "rate": 2620.62, "qtyClaimed": 0}, {"id": "H2-2i.", "project": "EC-002", "desc": "Parking area paving", "unit": "m\u00b2", "qty": 1053.0, "rate": 2627.91, "qtyClaimed": 0}, {"id": "H2-a.", "project": "EC-002", "desc": "In-situ cast brushed concrete path\n1700mm wide\nProvision for expansion joints every 2m c-c", "unit": "m\u00b2", "qty": 1320.0, "rate": 2637.64, "qtyClaimed": 0}, {"id": "H2-b.", "project": "EC-002", "desc": "Provision for 150mm x 150mm header course on both sides and expansion joints every 2m", "unit": "Lm", "qty": 1980.0, "rate": 2640.07, "qtyClaimed": 0}, {"id": "H2-a.-1", "project": "EC-002", "desc": "Provision for Volcanic rock pathway", "unit": "m\u00b2", "qty": 1250.0, "rate": 2644.93, "qtyClaimed": 0}, {"id": "SH-1i.", "project": "EC-002", "desc": "Sedum succulent Mix", "unit": "no.", "qty": 9558.0, "rate": 826.8, "qtyClaimed": 0}, {"id": "SH-2i.", "project": "EC-002", "desc": "ORCHID GLASS HOUSE- Special orchids and collectors specimens and similar plants", "unit": "no.", "qty": 475.0, "rate": 35828.0, "qtyClaimed": 0}, {"id": "SH-i.", "project": "EC-002", "desc": "Paspallum OR Mazus mequilii /creeping Thyme\n1000mm edge between planting and walkway\n(Excluded Zone ", "unit": "M2", "qty": 3355.0, "rate": 2976.48, "qtyClaimed": 0}];
+
+const USERS_DATA = [
+  {id:'U001',name:'HABIMANA Aime',email:'aime@eccon.rw',password:'eccon2026',role:'md',projects:[]},
+  {id:'U002',name:'Issa Ahishakiye',email:'issa@eccon.rw',password:'eccon2026',role:'td',projects:[]},
+  {id:'U003',name:'Jean De Dieu',email:'jean@eccon.rw',password:'pm2026',role:'pm',projects:['EC-002']},
+  {id:'U004',name:'Daniel',email:'daniel@eccon.rw',password:'site2026',role:'engineer',projects:['EC-001']},
+  {id:'U005',name:'Baptiste',email:'baptiste@eccon.rw',password:'site2026',role:'engineer',projects:['EC-002']},
+  {id:'U006',name:'Marius',email:'marius@eccon.rw',password:'fin2026',role:'finance',projects:['EC-002']},
+  {id:'U007',name:'Noella',email:'noella@eccon.rw',password:'fin2026',role:'finance',projects:['EC-001']},
+];
+
+// Live data in memory + localStorage
+const DB = {
+  projects: PROJECTS,
+  boq: BOQ_DATA,
+  reports: JSON.parse(localStorage.getItem('eccon_reports')||'[]'),
+  materials: JSON.parse(localStorage.getItem('eccon_materials')||'[]'),
+  costs: JSON.parse(localStorage.getItem('eccon_costs')||'[]'),
+};
+
+function save(key){localStorage.setItem('eccon_'+key,JSON.stringify(DB[key]));}
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+let CU = JSON.parse(localStorage.getItem('eccon_user')||'null');
+
+function attemptLogin(){
+  const email=document.getElementById('lemail').value.trim();
+  const pwd=document.getElementById('lpwd').value;
+  const u=USERS_DATA.find(x=>x.email.toLowerCase()===email.toLowerCase()&&x.password===pwd);
+  if(u){
+    CU=u; localStorage.setItem('eccon_user',JSON.stringify(u));
+    document.getElementById('login-page').style.display='none';
+    document.getElementById('app').style.display='flex';
+    startApp();
+  } else {
+    document.getElementById('lerr').style.display='block';
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter')attemptLogin();});
+
+function doLogout(){
+  CU=null; localStorage.removeItem('eccon_user');
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-page').style.display='flex';
+  document.getElementById('lemail').value='';
+  document.getElementById('lpwd').value='';
+}
+
+function isAdmin(){return CU&&(CU.role==='md'||CU.role==='td');}
+function visibleProjects(){
+  if(!CU)return[];
+  if(isAdmin())return DB.projects;
+  if(CU.projects&&CU.projects.length>0)return DB.projects.filter(p=>CU.projects.includes(p.id));
+  return DB.projects;
+}
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+function fmtRWF(n){
+  if(n>=1e9)return'RWF '+(n/1e9).toFixed(2)+'B';
+  if(n>=1e6)return'RWF '+Math.round(n/1e6).toLocaleString()+'M';
+  return'RWF '+Math.round(n).toLocaleString();
+}
+function fmtNum(n){return Number(n).toLocaleString();}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,5);}
+function showToast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.style.background=type==='err'?'#A32D2D':'#1A3A5C';
+  t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);
+}
+function badge(type,label){
+  const m={green:'badge-green',amber:'badge-amber',red:'badge-red',blue:'badge-blue',gray:'badge-gray'};
+  return`<span class="badge ${m[type]||'badge-gray'}">${label}</span>`;
+}
+function getBoqSummary(pid){
+  const items=DB.boq.filter(b=>b.project===pid);
+  const budget=items.reduce((s,i)=>s+i.qty*i.rate,0);
+  const claimed=items.reduce((s,i)=>s+i.qtyClaimed*i.rate,0);
+  const variance=claimed-budget;
+  const pct=budget?variance/budget:0;
+  return{budget,claimed,variance,pct,items};
+}
+function statusBadge(pct){
+  if(pct>0.1)return badge('red','🔴 Overrun');
+  if(pct>0)return badge('amber','🟡 At risk');
+  return badge('green','🟢 On track');
+}
+
+// ── NAVIGATE ──────────────────────────────────────────────────────────────────
+function navigate(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+page);
+  const nl=document.querySelector('[data-page="'+page+'"]');
+  if(pg)pg.classList.add('active');
+  if(nl)nl.classList.add('active');
+  const fns={dashboard:renderDashboard,projects:renderProjects,boq:renderBoq,
+    reports:renderReports,forms:renderForms,materials:renderMaterials,users:renderUsers};
+  if(fns[page])fns[page]();
+}
+
+function startApp(){
+  if(!CU)return;
+  const ini=CU.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('uavatar').textContent=ini;
+  document.getElementById('uname').textContent=CU.name;
+  const rl={md:'MD / Director',td:'Technical Director',pm:'Project Manager',engineer:'Site Engineer',finance:'Finance / QS'};
+  document.getElementById('urole').textContent=rl[CU.role]||CU.role;
+  document.getElementById('nav-users').style.display=isAdmin()?'flex':'none';
+  navigate('dashboard');
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const el=document.getElementById('page-dashboard');
+  const vp=visibleProjects();
+  if(vp.length===0){
+    el.innerHTML=`<div class="page-header"><div class="page-title">Management Dashboard</div></div>
+    <div style="text-align:center;padding:64px 24px">
+      <div style="font-size:48px;margin-bottom:16px">🏗️</div>
+      <div style="font-size:18px;font-weight:600;color:var(--dark);margin-bottom:8px">Welcome to ECCON Ops System</div>
+      <div style="font-size:14px;color:var(--text-2);margin-bottom:24px">No projects assigned to your account yet.</div>
+    </div>`;
+    return;
+  }
+  const overruns=vp.filter(p=>getBoqSummary(p.id).pct>0.05);
+  const openRFI=DB.reports.filter(r=>r.rfi==='Open').length;
+  const totalBudget=vp.reduce((s,p)=>s+p.budget,0);
+  const totalClaimed=vp.reduce((s,p)=>s+getBoqSummary(p.id).claimed,0);
+
+  const alertRows=vp.filter(p=>getBoqSummary(p.id).pct>0).map(p=>{
+    const s=getBoqSummary(p.id);
+    return`<tr class="${s.pct>0.1?'flag-row':'warn-row'}">
+      <td><strong>${p.id}</strong></td><td>${p.name}</td>
+      <td>${fmtRWF(s.budget)}</td><td>${fmtRWF(s.claimed)}</td>
+      <td style="font-weight:600;color:${s.pct>0.1?'#A32D2D':'#854F0B'}">${s.pct>0?'+':''}${(s.pct*100).toFixed(1)}%</td>
+      <td>${statusBadge(s.pct)}</td></tr>`;
+  }).join('');
+
+  const progressRows=vp.map(p=>{
+    const s=getBoqSummary(p.id);
+    const pct=s.budget?Math.min(100,Math.round(s.claimed/s.budget*100)):0;
+    const cls=s.pct>0.1?'bar-red':s.pct>0?'bar-amber':'bar-green';
+    return`<tr><td><strong>${p.id}</strong></td><td>${p.name}</td><td>${p.sector}</td>
+      <td><div class="progress-wrap"><div class="progress-bar ${cls}" style="width:${pct}%"></div></div></td>
+      <td><strong>${pct}%</strong></td><td>${p.end}</td><td>${statusBadge(s.pct)}</td></tr>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Management Dashboard</div><div class="page-sub">ECCON Operations Overview — all amounts in RWF</div></div>
+      <button class="btn btn-sm" onclick="renderDashboard()">↺ Refresh</button>
+    </div>
+    ${overruns.length?`<div class="alert-banner">⚠ <strong>${overruns.length} project(s) have cost overruns:</strong> ${overruns.map(p=>p.id+' '+p.name).join(' · ')}</div>`:''}
+    <div class="metric-grid">
+      <div class="metric-card"><div class="metric-label">Active projects</div><div class="metric-value">${vp.filter(p=>p.status==='Active').length}</div></div>
+      <div class="metric-card"><div class="metric-label">Total budget</div><div class="metric-value">${fmtRWF(totalBudget)}</div></div>
+      <div class="metric-card ${totalClaimed>totalBudget?'alert':'ok'}"><div class="metric-label">Total claimed</div><div class="metric-value">${fmtRWF(totalClaimed)}</div><div class="metric-sub">${totalBudget?((totalClaimed/totalBudget)*100).toFixed(1)+'% of budget':''}</div></div>
+      <div class="metric-card ${overruns.length?'alert':'ok'}"><div class="metric-label">Cost overruns</div><div class="metric-value">${overruns.length}</div></div>
+      <div class="metric-card ${openRFI?'warn':'ok'}"><div class="metric-label">Open RFIs</div><div class="metric-value">${openRFI}</div></div>
+      <div class="metric-card"><div class="metric-label">Total reports</div><div class="metric-value">${DB.reports.length}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Cost alerts</div></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Code</th><th>Project</th><th>Budget</th><th>Claimed</th><th>Var%</th><th>Status</th></tr></thead>
+          <tbody>${alertRows||'<tr><td colspan="6" style="text-align:center;color:var(--green);padding:20px">All projects within budget ✓</td></tr>'}</tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Budget vs claimed (RWF B)</div></div>
+        <div class="chart-container"><canvas id="dChart"></canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Project progress tracker</div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Code</th><th>Project</th><th>Sector</th><th>Progress</th><th>%</th><th>Deadline</th><th>Status</th></tr></thead>
+        <tbody>${progressRows}</tbody>
+      </table></div>
+    </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('dChart');
+    if(!ctx)return;
+    new Chart(ctx,{type:'bar',data:{
+      labels:vp.map(p=>p.id),
+      datasets:[
+        {label:'Budget',data:vp.map(p=>+(p.budget/1e9).toFixed(2)),backgroundColor:'#B5D4F4'},
+        {label:'Claimed',data:vp.map(p=>+(getBoqSummary(p.id).claimed/1e9).toFixed(2)),backgroundColor:'#185FA5'}
+      ]
+    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{y:{ticks:{callback:v=>v+'B'},grid:{color:'rgba(0,0,0,0.05)'}},x:{grid:{display:false}}}}});
+  },100);
+}
+
+// ── PROJECTS ──────────────────────────────────────────────────────────────────
+function renderProjects(){
+  const el=document.getElementById('page-projects');
+  const rows=DB.projects.map(p=>{
+    const s=getBoqSummary(p.id);
+    return`<tr><td><strong>${p.id}</strong></td><td>${p.name}</td><td>${p.sector}</td>
+      <td>${p.client}</td><td>${fmtRWF(p.budget)}</td><td>${p.pm}</td>
+      <td>${p.start}</td><td>${p.end}</td><td>${statusBadge(s.pct)}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteProj('${p.id}')">Delete</button></td></tr>`;
+  }).join('');
+  el.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Projects Register</div><div class="page-sub">All ECCON active projects</div></div>
+      <button class="btn btn-primary btn-sm" onclick="showAddProject()">+ Add project</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Code</th><th>Name</th><th>Sector</th><th>Client</th><th>Contract value</th><th>PM</th><th>Start</th><th>End</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div></div>
+    <div id="add-proj-form" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Add new project</div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Project code</label><input id="np-id" placeholder="EC-003"></div>
+          <div class="form-group"><label>Project name</label><input id="np-name" placeholder="Full project name"></div>
+          <div class="form-group"><label>Sector</label><select id="np-sector"><option>Civil/Roads</option><option>Landscaping</option><option>Buildings</option><option>MEP</option><option>Consultancy</option></select></div>
+          <div class="form-group"><label>Client / employer</label><input id="np-client" placeholder="Client name"></div>
+          <div class="form-group"><label>Contract value (RWF)</label><input id="np-budget" type="number" placeholder="0"></div>
+          <div class="form-group"><label>Project manager</label><input id="np-pm" placeholder="PM name"></div>
+          <div class="form-group"><label>Site engineer</label><input id="np-eng" placeholder="Engineer name"></div>
+          <div class="form-group"><label>Start date</label><input id="np-start" type="date"></div>
+          <div class="form-group"><label>Completion date</label><input id="np-end" type="date"></div>
+          <div class="form-group span2"><label>Description</label><textarea id="np-desc" placeholder="Brief project scope..."></textarea></div>
+        </div>
+        <div class="btn-group" style="margin-top:14px">
+          <button class="btn btn-primary" onclick="saveNewProject()">Save project</button>
+          <button class="btn" onclick="document.getElementById('add-proj-form').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function showAddProject(){
+  document.getElementById('add-proj-form').style.display='block';
+  document.getElementById('add-proj-form').scrollIntoView({behavior:'smooth'});
+}
+
+function saveNewProject(){
+  const p={
+    id:document.getElementById('np-id').value.trim().toUpperCase(),
+    name:document.getElementById('np-name').value.trim(),
+    sector:document.getElementById('np-sector').value,
+    client:document.getElementById('np-client').value.trim(),
+    status:'Active',
+    budget:parseFloat(document.getElementById('np-budget').value)||0,
+    pm:document.getElementById('np-pm').value.trim(),
+    engineer:document.getElementById('np-eng').value.trim(),
+    start:document.getElementById('np-start').value,
+    end:document.getElementById('np-end').value,
+    desc:document.getElementById('np-desc').value.trim(),
+  };
+  if(!p.id||!p.name){showToast('Project code and name are required','err');return;}
+  if(DB.projects.find(x=>x.id===p.id)){showToast('Project code already exists','err');return;}
+  DB.projects.push(p);
+  showToast('Project '+p.id+' added successfully');
+  renderProjects();
+}
+
+function deleteProj(id){
+  if(!confirm('Delete project '+id+'? This cannot be undone.'))return;
+  const i=DB.projects.findIndex(p=>p.id===id);
+  if(i>-1)DB.projects.splice(i,1);
+  DB.boq=DB.boq.filter(b=>b.project!==id);
+  showToast('Project '+id+' deleted');
+  renderProjects();
+}
+
+// ── BOQ ───────────────────────────────────────────────────────────────────────
+let bulkParsed = [];
+
+function renderBoq(){
+  const el=document.getElementById('page-boq');
+  const projOpts=DB.projects.map(p=>`<option value="${p.id}">${p.id} — ${p.name}</option>`).join('');
+  el.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">BoQ Cost Tracker</div></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <label style="font-size:13px">Project:</label>
+        <select id="bpid" onchange="renderBoqTable()" style="padding:6px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px">${projOpts}</select>
+        <button class="btn btn-primary btn-sm" onclick="showAddBoqItem()">+ Add item</button>
+        <button class="btn btn-sm" onclick="showBulkImport()" style="background:#EAF3DE;color:#3B6D11;border-color:#C0DD97">Paste from Excel</button>
+      </div>
+    </div>
+    <div class="metric-grid" id="bmetrics"></div>
+
+    <!-- BULK IMPORT PANEL -->
+    <div id="bulk-panel" style="display:none">
+      <div class="card" style="border:2px solid var(--blue);margin-bottom:18px">
+        <div class="card-header">
+          <div class="card-title">Paste BoQ from Excel — bulk import</div>
+          <button class="btn btn-sm" onclick="document.getElementById('bulk-panel').style.display='none'">Close</button>
+        </div>
+        <div style="background:var(--blue-l);border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--blue);line-height:1.7">
+          <strong>How to use:</strong><br>
+          1. Open your Excel BoQ file<br>
+          2. Select columns in this order: <strong>Item ref | Description | Unit | Quantity | Unit Rate</strong><br>
+          3. Copy (Ctrl+C) → click box below → paste (Ctrl+V)<br>
+          4. Click Preview → then Import all items
+        </div>
+        <textarea id="bulk-area" style="width:100%;height:160px;font-family:monospace;font-size:12px;padding:10px;border:1px solid var(--border);border-radius:8px;resize:vertical" placeholder="Paste Excel data here..."></textarea>
+        <div id="bulk-preview" style="margin-top:12px"></div>
+        <div class="btn-group" style="margin-top:14px">
+          <button class="btn btn-primary" onclick="previewBulk()">Preview items</button>
+          <button class="btn" id="bulk-confirm-btn" style="background:#EAF3DE;color:#3B6D11;border-color:#C0DD97;display:none" onclick="confirmBulk()">Import all items</button>
+          <button class="btn" onclick="document.getElementById('bulk-panel').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADD SINGLE ITEM FORM -->
+    <div id="add-boq-form" style="display:none">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Add BoQ item</div></div>
+        <div class="form-grid">
+          <div class="form-group"><label>Item reference</label><input id="bi-id" placeholder="e.g. A1.1"></div>
+          <div class="form-group"><label>Description</label><input id="bi-desc" placeholder="Work item description"></div>
+          <div class="form-group"><label>Unit</label><input id="bi-unit" placeholder="m², m³, no, ls, m"></div>
+          <div class="form-group"><label>Quantity (BoQ)</label><input id="bi-qty" type="number" placeholder="0"></div>
+          <div class="form-group"><label>Unit rate (RWF)</label><input id="bi-rate" type="number" placeholder="0"></div>
+          <div class="form-group"><label>Qty claimed so far</label><input id="bi-qcl" type="number" value="0"></div>
+        </div>
+        <div class="btn-group" style="margin-top:14px">
+          <button class="btn btn-primary" onclick="saveBoqItem()">Save item</button>
+          <button class="btn" onclick="document.getElementById('add-boq-form').style.display='none'">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Item</th><th>Description</th><th>Unit</th><th>BoQ Qty</th><th>Unit rate</th><th>BoQ amount</th><th>Qty claimed</th><th>Claimed amount</th><th>Variance</th><th>Var%</th><th>Status</th></tr></thead>
+        <tbody id="btbody"></tbody>
+        <tfoot id="btfoot"></tfoot>
+      </table></div>
+    </div>`;
+  renderBoqTable();
+}
+
+function showBulkImport(){
+  document.getElementById('bulk-panel').style.display='block';
+  document.getElementById('bulk-panel').scrollIntoView({behavior:'smooth'});
+  document.getElementById('bulk-area').value='';
+  document.getElementById('bulk-preview').innerHTML='';
+  document.getElementById('bulk-confirm-btn').style.display='none';
+}
+
+function showAddBoqItem(){
+  document.getElementById('add-boq-form').style.display='block';
+  document.getElementById('add-boq-form').scrollIntoView({behavior:'smooth'});
+}
+
+function saveBoqItem(){
+  const pid=document.getElementById('bpid').value;
+  const item={
+    id:document.getElementById('bi-id').value.trim(),
+    project:pid,
+    desc:document.getElementById('bi-desc').value.trim(),
+    unit:document.getElementById('bi-unit').value.trim()||'ls',
+    qty:parseFloat(document.getElementById('bi-qty').value)||0,
+    rate:parseFloat(document.getElementById('bi-rate').value)||0,
+    qtyClaimed:parseFloat(document.getElementById('bi-qcl').value)||0,
+  };
+  if(!item.id||!item.desc){showToast('Item ref and description required','err');return;}
+  DB.boq.push(item);
+  showToast('BoQ item added');
+  document.getElementById('add-boq-form').style.display='none';
+  renderBoqTable();
+}
+
+function previewBulk(){
+  const raw=document.getElementById('bulk-area').value.trim();
+  if(!raw){showToast('Paste your Excel data first','err');return;}
+  const pid=document.getElementById('bpid').value;
+  const lines=raw.split('\n').filter(l=>l.trim());
+  bulkParsed=[];
+  const skipped=[];
+
+  lines.forEach((line,i)=>{
+    const cols=line.split('\t');
+    if(cols.length<4){skipped.push('Row '+(i+1)+': not enough columns');return;}
+    const id=cols[0].trim();
+    const desc=cols[1].trim();
+    const unit=cols[2].trim();
+    const qty=parseFloat((cols[3]||'').replace(/,/g,''));
+    const rate=parseFloat((cols[4]||'0').replace(/,/g,''));
+    if(!desc||isNaN(qty)||qty<=0){skipped.push('Row '+(i+1)+': skipped');return;}
+    // Skip header rows
+    if(desc.toLowerCase().includes('description')||id.toLowerCase()==='item')return;
+    const finalId=id||('I'+(i+1));
+    bulkParsed.push({id:finalId,project:pid,desc:desc.slice(0,150),unit:unit||'ls',qty,rate:rate||0,qtyClaimed:0});
+  });
+
+  const prev=document.getElementById('bulk-preview');
+  if(!bulkParsed.length){
+    prev.innerHTML='<div style="color:#A32D2D;padding:10px;background:#FCEBEB;border-radius:8px">No valid rows found. Check column order: Item ref | Description | Unit | Quantity | Unit Rate</div>';
+    return;
+  }
+
+  const rows=bulkParsed.slice(0,10).map(b=>`<tr style="font-size:12px">
+    <td style="padding:4px 8px">${b.id}</td>
+    <td style="padding:4px 8px">${b.desc.slice(0,50)}</td>
+    <td style="padding:4px 8px">${b.unit}</td>
+    <td style="padding:4px 8px;text-align:right">${b.qty.toLocaleString()}</td>
+    <td style="padding:4px 8px;text-align:right">${b.rate.toLocaleString()}</td>
+  </tr>`).join('');
+
+  prev.innerHTML=`
+    <div style="background:#EAF3DE;border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:13px;color:#3B6D11">
+      <strong>✓ ${bulkParsed.length} items ready to import</strong>${skipped.length?' · '+skipped.length+' rows skipped':''}
+    </div>
+    <div style="max-height:180px;overflow-y:auto;border:1px solid var(--border);border-radius:8px">
+      <table style="width:100%;border-collapse:collapse">
+        <thead><tr style="background:#F5F5F3"><th style="padding:6px 8px;text-align:left;font-size:11px">Item</th><th style="padding:6px 8px;text-align:left;font-size:11px">Description</th><th style="padding:6px 8px;font-size:11px">Unit</th><th style="padding:6px 8px;text-align:right;font-size:11px">Qty</th><th style="padding:6px 8px;text-align:right;font-size:11px">Rate</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      ${bulkParsed.length>10?'<div style="padding:8px;font-size:12px;color:#888;text-align:center">... and '+(bulkParsed.length-10)+' more items</div>':''}
+    </div>`;
+
+  document.getElementById('bulk-confirm-btn').style.display='inline-flex';
+}
+
+function confirmBulk(){
+  if(!bulkParsed.length)return;
+  const pid=document.getElementById('bpid').value;
+  let added=0;
+  bulkParsed.forEach(item=>{
+    let finalId=item.id;
+    let suffix=1;
+    while(DB.boq.find(b=>b.id===finalId&&b.project===pid)){
+      finalId=item.id+'-'+suffix;suffix++;
+    }
+    item.id=finalId;
+    DB.boq.push(item);
+    added++;
+  });
+  showToast(added+' BoQ items imported successfully');
+  document.getElementById('bulk-panel').style.display='none';
+  bulkParsed=[];
+  renderBoqTable();
+}
+
+function renderBoqTable(){
+  const pid=document.getElementById('bpid').value;
+  const s=getBoqSummary(pid);
+  document.getElementById('bmetrics').innerHTML=`
+    <div class="metric-card"><div class="metric-label">BoQ total</div><div class="metric-value">${fmtRWF(s.budget)}</div></div>
+    <div class="metric-card ${s.pct>0.1?'alert':s.pct>0?'warn':'ok'}"><div class="metric-label">Claimed</div><div class="metric-value">${fmtRWF(s.claimed)}</div></div>
+    <div class="metric-card ${s.pct>0.1?'alert':s.pct>0?'warn':'ok'}"><div class="metric-label">Variance</div><div class="metric-value">${s.pct>0?'+':''}${(s.pct*100).toFixed(1)}%</div></div>
+    <div class="metric-card"><div class="metric-label">Line items</div><div class="metric-value">${s.items.length}</div></div>`;
+
+  const rows=s.items.map(i=>{
+    const ba=i.qty*i.rate,ca=i.qtyClaimed*i.rate,v=ca-ba,vp=ba?v/ba:0;
+    const cls=vp>0.1?'flag-row':vp>0?'warn-row':'';
+    return`<tr class="${cls}">
+      <td><strong>${i.id}</strong></td><td>${i.desc}</td><td style="color:var(--text-3)">${i.unit}</td>
+      <td>${fmtNum(i.qty)}</td><td>${fmtNum(i.rate)}</td><td>${fmtRWF(ba)}</td>
+      <td><input type="number" value="${i.qtyClaimed}" step="any" style="width:80px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;font-size:12px" onchange="updateClaimed('${i.id}','${pid}',this.value)"></td>
+      <td>${fmtRWF(ca)}</td>
+      <td style="color:${v>0?'#A32D2D':'#3B6D11'}">${v>0?'+':''}${fmtRWF(v)}</td>
+      <td style="color:${vp>0?'#A32D2D':'#3B6D11'}">${vp>0?'+':''}${(vp*100).toFixed(1)}%</td>
+      <td>${statusBadge(vp)}</td></tr>`;
+  }).join('');
+
+  document.getElementById('btbody').innerHTML=rows;
+  document.getElementById('btfoot').innerHTML=`<tr style="background:var(--blue-l);font-weight:700">
+    <td colspan="5" style="padding:10px 12px">TOTAL</td>
+    <td style="padding:10px 12px">${fmtRWF(s.budget)}</td><td></td>
+    <td style="padding:10px 12px">${fmtRWF(s.claimed)}</td>
+    <td style="padding:10px 12px;color:${s.variance>0?'#A32D2D':'#3B6D11'}">${s.variance>0?'+':''}${fmtRWF(s.variance)}</td>
+    <td style="padding:10px 12px">${s.pct>0?'+':''}${(s.pct*100).toFixed(1)}%</td>
+    <td style="padding:10px 12px">${statusBadge(s.pct)}</td></tr>`;
+}
+
+function updateClaimed(id,pid,val){
+  const item=DB.boq.find(b=>b.id===id&&b.project===pid);
+  if(item){item.qtyClaimed=parseFloat(val)||0;showToast('Updated');renderBoqTable();}
+}
+
+// ── REPORTS ───────────────────────────────────────────────────────────────────
+function renderReports(){
+  const el=document.getElementById('page-reports');
+  const rows=DB.reports.slice().reverse().map(r=>`<tr>
+    <td>${r.date}</td><td><strong>${r.project}</strong></td><td>${r.by}</td>
+    <td>${r.weather}</td><td>${r.workers}</td><td>${r.activities}</td>
+    <td style="color:${r.issues!=='None'?'#A32D2D':'#3B6D11'}">${r.issues}</td>
+    <td>${r.rfi==='Open'?badge('red','Open'):badge('green','Closed')}</td></tr>`).join('');
+  el.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Site Daily Reports</div><div class="page-sub">${DB.reports.length} reports in system</div></div>
+      <button class="btn btn-primary btn-sm" onclick="navigate('forms')">+ Submit report</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Date</th><th>Project</th><th>By</th><th>Weather</th><th>Workers</th><th>Activities</th><th>Issues</th><th>RFI</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="8" style="text-align:center;padding:24px;color:#888">No reports yet</td></tr>'}</tbody>
+    </table></div></div>`;
+}
+
+// ── FORMS ─────────────────────────────────────────────────────────────────────
+function renderForms(){
+  const el=document.getElementById('page-forms');
+  const projOpts=visibleProjects().map(p=>`<option value="${p.id}">${p.id} — ${p.name}</option>`).join('');
+  const boqOpts=DB.boq.map(b=>`<option value="${b.id}">${b.id}: ${b.desc.slice(0,50)} (${b.project})</option>`).join('');
+  el.innerHTML=`
+    <div class="page-header"><div class="page-title">Staff Data Entry</div></div>
+    <div class="tab-bar">
+      <div class="tab active" onclick="switchTab('dr',this)">Daily site report</div>
+      <div class="tab" onclick="switchTab('ce',this)">Cost entry</div>
+    </div>
+    <div id="form-dr" class="card">
+      <div class="card-header"><div class="card-title">Daily Site Report</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Project</label><select id="dr-proj">${projOpts}</select></div>
+        <div class="form-group"><label>Date</label><input id="dr-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div class="form-group"><label>Submitted by</label><input id="dr-by" value="${CU?CU.name:''}" placeholder="Your name"></div>
+        <div class="form-group"><label>Weather</label><select id="dr-weather"><option>Sunny</option><option>Cloudy</option><option>Rain AM</option><option>Rain PM</option><option>Rain all day</option></select></div>
+        <div class="form-group"><label>Workers on site</label><input id="dr-workers" type="number" min="0" value="0"></div>
+        <div class="form-group"><label>Equipment used</label><input id="dr-equip" placeholder="e.g. CAT 320, mixer"></div>
+        <div class="form-group span2"><label>Activities completed today</label><textarea id="dr-act" placeholder="Describe work done today..."></textarea></div>
+        <div class="form-group span2"><label>Issues / blockers</label><textarea id="dr-issues" placeholder="Write None if clear"></textarea></div>
+        <div class="form-group span2"><label>Safety observations</label><textarea id="dr-safety" placeholder="PPE status, near misses..."></textarea></div>
+        <div class="form-group"><label>RFI status</label><select id="dr-rfi"><option>Closed</option><option>Open</option></select></div>
+      </div>
+      <div class="btn-group" style="margin-top:16px">
+        <button class="btn btn-primary" onclick="submitReport()">Submit report</button>
+        <button class="btn" onclick="clearDR()">Clear</button>
+      </div>
+    </div>
+    <div id="form-ce" class="card" style="display:none">
+      <div class="card-header"><div class="card-title">Cost Entry</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Project</label><select id="ce-proj">${projOpts}</select></div>
+        <div class="form-group"><label>Date</label><input id="ce-date" type="date" value="${new Date().toISOString().slice(0,10)}"></div>
+        <div class="form-group"><label>BoQ item reference</label><select id="ce-boq">${boqOpts}</select></div>
+        <div class="form-group"><label>Category</label><select id="ce-cat"><option>Materials</option><option>Labour</option><option>Equipment hire</option><option>Subcontractor</option><option>Other</option></select></div>
+        <div class="form-group"><label>Amount (RWF)</label><input id="ce-amt" type="number" placeholder="0"></div>
+        <div class="form-group"><label>Supplier / payee</label><input id="ce-sup" placeholder="Name"></div>
+        <div class="form-group"><label>Submitted by</label><input id="ce-by" value="${CU?CU.name:''}" placeholder="Your name"></div>
+        <div class="form-group span2"><label>Description</label><textarea id="ce-desc" placeholder="Brief description..."></textarea></div>
+      </div>
+      <div class="btn-group" style="margin-top:16px">
+        <button class="btn btn-primary" onclick="submitCost()">Post cost</button>
+      </div>
+    </div>`;
+}
+
+function switchTab(id,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('form-dr').style.display=id==='dr'?'block':'none';
+  document.getElementById('form-ce').style.display=id==='ce'?'block':'none';
+}
+
+function submitReport(){
+  const r={id:'R'+uid(),date:document.getElementById('dr-date').value,
+    project:document.getElementById('dr-proj').value,by:document.getElementById('dr-by').value.trim(),
+    weather:document.getElementById('dr-weather').value,workers:parseInt(document.getElementById('dr-workers').value)||0,
+    equipment:document.getElementById('dr-equip').value.trim(),activities:document.getElementById('dr-act').value.trim(),
+    issues:document.getElementById('dr-issues').value.trim()||'None',safety:document.getElementById('dr-safety').value.trim(),
+    rfi:document.getElementById('dr-rfi').value};
+  if(!r.by||!r.activities){showToast('Fill in your name and activities','err');return;}
+  DB.reports.push(r);save('reports');showToast('Report submitted');clearDR();
+}
+
+function clearDR(){
+  ['dr-by','dr-workers','dr-equip','dr-act','dr-issues','dr-safety'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.value='';
+  });
+}
+
+function submitCost(){
+  const c={id:'C'+uid(),date:document.getElementById('ce-date').value,
+    project:document.getElementById('ce-proj').value,boqRef:document.getElementById('ce-boq').value,
+    category:document.getElementById('ce-cat').value,amount:parseFloat(document.getElementById('ce-amt').value)||0,
+    supplier:document.getElementById('ce-sup').value.trim(),by:document.getElementById('ce-by').value.trim(),
+    desc:document.getElementById('ce-desc').value.trim()};
+  if(!c.amount||!c.by){showToast('Fill in amount and your name','err');return;}
+  DB.costs.push(c);save('costs');showToast('Cost posted');
+  document.getElementById('ce-amt').value='';document.getElementById('ce-desc').value='';
+}
+
+// ── MATERIALS ─────────────────────────────────────────────────────────────────
+function renderMaterials(){
+  const el=document.getElementById('page-materials');
+  const projOpts=visibleProjects().map(p=>`<option value="${p.id}">${p.id} — ${p.name}</option>`).join('');
+  const rows=DB.materials.slice().reverse().map(m=>`<tr>
+    <td>${m.submitted}</td><td><strong>${m.project}</strong></td><td>${m.material}</td>
+    <td>${m.qty}</td><td>${m.needed||'—'}</td><td>${m.supplier||'—'}</td>
+    <td>${m.priority==='Critical'?badge('red','Critical'):m.priority==='Urgent'?badge('amber','Urgent'):badge('gray','Normal')}</td>
+    <td>${m.by}</td>
+    <td><select onchange="updateMatStatus('${m.id}',this.value)" style="font-size:12px;padding:3px 6px;border:1px solid var(--border);border-radius:4px">
+      <option ${m.status==='Pending'?'selected':''}>Pending</option>
+      <option ${m.status==='Approved'?'selected':''}>Approved</option>
+      <option ${m.status==='Rejected'?'selected':''}>Rejected</option>
+    </select></td></tr>`).join('');
+
+  el.innerHTML=`
+    <div class="page-header">
+      <div><div class="page-title">Material Requisitions</div><div class="page-sub">${DB.materials.filter(m=>m.status==='Pending').length} pending</div></div>
+      <button class="btn btn-primary btn-sm" onclick="showMatForm()">+ New requisition</button>
+    </div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Submitted</th><th>Project</th><th>Material</th><th>Qty</th><th>Needed by</th><th>Supplier</th><th>Priority</th><th>By</th><th>Approval</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="9" style="text-align:center;padding:24px;color:#888">No requisitions yet</td></tr>'}</tbody>
+    </table></div></div>
+    <div id="mat-form" style="display:none"><div class="card">
+      <div class="card-header"><div class="card-title">New requisition</div></div>
+      <div class="form-grid">
+        <div class="form-group"><label>Project</label><select id="mf-proj">${projOpts}</select></div>
+        <div class="form-group"><label>Date needed</label><input id="mf-need" type="date"></div>
+        <div class="form-group"><label>Material</label><input id="mf-mat" placeholder="Material name"></div>
+        <div class="form-group"><label>Quantity + unit</label><input id="mf-qty" placeholder="e.g. 200 bags"></div>
+        <div class="form-group"><label>Preferred supplier</label><input id="mf-sup" placeholder="Optional"></div>
+        <div class="form-group"><label>Priority</label><select id="mf-pri"><option>Normal</option><option>Urgent</option><option>Critical</option></select></div>
+        <div class="form-group"><label>Requested by</label><input id="mf-by" value="${CU?CU.name:''}" placeholder="Your name"></div>
+      </div>
+      <div class="btn-group" style="margin-top:14px">
+        <button class="btn btn-primary" onclick="submitMat()">Submit requisition</button>
+        <button class="btn" onclick="document.getElementById('mat-form').style.display='none'">Cancel</button>
+      </div>
+    </div></div>`;
+}
+
+function showMatForm(){document.getElementById('mat-form').style.display='block';document.getElementById('mat-form').scrollIntoView({behavior:'smooth'});}
+
+function submitMat(){
+  const m={id:'M'+uid(),submitted:new Date().toISOString().slice(0,10),
+    project:document.getElementById('mf-proj').value,material:document.getElementById('mf-mat').value.trim(),
+    qty:document.getElementById('mf-qty').value.trim(),needed:document.getElementById('mf-need').value,
+    supplier:document.getElementById('mf-sup').value.trim(),priority:document.getElementById('mf-pri').value,
+    by:document.getElementById('mf-by').value.trim(),status:'Pending'};
+  if(!m.material||!m.qty||!m.by){showToast('Fill in material, quantity and name','err');return;}
+  DB.materials.push(m);save('materials');showToast('Requisition submitted');renderMaterials();
+}
+
+function updateMatStatus(id,status){
+  const m=DB.materials.find(x=>x.id===id);
+  if(m){m.status=status;save('materials');showToast('Status updated to: '+status);}
+}
+
+// ── USERS ─────────────────────────────────────────────────────────────────────
+function renderUsers(){
+  const el=document.getElementById('page-users');
+  if(!isAdmin()){el.innerHTML='<div class="page-header"><div class="page-title">Access denied</div></div>';return;}
+  const rows=USERS_DATA.map(u=>`<tr>
+    <td><strong>${u.name}</strong></td><td style="color:var(--text-2)">${u.email}</td>
+    <td>${u.role==='md'||u.role==='td'?badge('blue',u.role.toUpperCase()):u.role==='pm'?badge('green','PM'):u.role==='engineer'?badge('amber','Engineer'):badge('gray','Finance')}</td>
+    <td>${u.projects&&u.projects.length?u.projects.join(', '):'All projects'}</td></tr>`).join('');
+  el.innerHTML=`
+    <div class="page-header"><div class="page-title">Users</div></div>
+    <div class="card"><div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Projects</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div></div>
+    <div class="card" style="background:var(--blue-l);border-color:#B5D4F4">
+      <div style="font-size:13px;color:var(--blue);line-height:1.7">
+        <strong>To add or change users</strong> — contact your system administrator or update the USERS_DATA in the app code. 
+        Default passwords: MD/TD = eccon2026 · PM = pm2026 · Engineers = site2026 · Finance = fin2026
+      </div>
+    </div>`;
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.onload = function(){
+  if(CU){
+    document.getElementById('login-page').style.display='none';
+    document.getElementById('app').style.display='flex';
+    startApp();
+  }
+};
+</script>
+</body>
+</html>
